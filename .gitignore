@@ -1,0 +1,38 @@
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# .NET
+project.lock.json
+project.fragment.lock.json
+artifacts/
+*.nupkg
+*.snupkg
+*.binlog
+
+# Test results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+CodeCoverage/
+
+# Environment & secrets
+.env
+appsettings.Development.json
+
+# macOS
+.DS_Store
+
+# Misc
+~$*
+*~
+ScaffoldingReadMe.txt
+
+# Ref:
+# github (2025). gitignore/Dotnet.gitignore at main · github/gitignore. [online] GitHub. Available at: https://github.com/github/gitignore/blob/main/Dotnet.gitignore [Accessed 16 Apr. 2026].
