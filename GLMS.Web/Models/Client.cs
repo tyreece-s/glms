@@ -6,8 +6,8 @@ namespace GLMS.Web.Models;
 // Represents the Client Entity
 
 // EF Core knows:
-// -> by naming convention whether a property is a primary key, column, foreign key etc (eg. Id -> PK) (roji, 2023)
-// -> by data annotations for validation rules etc (eg. [Required]) (roji, 2023)
+// -> by naming convention whether a property is a primary key, column, foreign key etc (eg. Id -> PK) (roji, 2023a)
+// -> by data annotations for validation rules etc (eg. [Required]) (roji, 2023a)
 // -> by navigation properties how entities relate to each other (eg. ICollection<Contract> -> one Client has many Contracts) (Microsoft, 2023)
 
 // Fluent API config will be used to handle advanced mapping scenarios (e.g cascade deletes, indexes etc.) (SamMonoRT, 2020)
