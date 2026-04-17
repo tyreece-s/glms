@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using GLMS.Web.Models.Enums;
+using GLMS.Web.Patterns.State;
 
 namespace GLMS.Web.Models;
 
@@ -30,9 +32,14 @@ public class Contract
     // Nav property -> one Contract can have many ServiceRequests (1-to-many)
     public ICollection<ServiceRequest> ServiceRequests { get; set; } = [];
 
-    // IContractState added later once the State pattern classes exist
+    // [NotMapped] tells EF Core to ignore this property completely (Microsoft, 2023)
+    // -> this is a runtime-only object used by ContractStateFactory after loading from DB.
+    // -> storing it in the DB means storing C# object references i.e. not logical
+    [NotMapped]
+    public IContractState? State { get; set; }
 }
 
 
 // References:
 // - AndriySvyryd (2022). Keys - EF Core. [online] learn.microsoft.com. Available at: https://learn.microsoft.com/en-us/ef/core/modeling/keys?tabs=data-annotations [Accessed 17 Apr. 2026].
+// - Microsoft (2023). Relationship navigations - EF Core. [online] Microsoft.com. Available at: https://learn.microsoft.com/en-us/ef/core/modeling/relationships/navigations [Accessed 17 Apr. 2026].
