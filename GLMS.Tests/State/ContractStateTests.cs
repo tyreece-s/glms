@@ -107,7 +107,7 @@ public class ContractStateTests
         // Action is a delegate —> stores the method call as an object without executing it yet. 
         // FluentAssertions then calls act itself -> wraps it in a try/catch internally -> checks that the right exception was thrown.
         // (Fluent Assertions, 2026)
-        Action act = () => ContractStateFactory.Create(invalidStatus); 
+        Action act = () => ContractStateFactory.Create(invalidStatus);  // cast invalid int, simulates unkown enum value from DB.
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
 }

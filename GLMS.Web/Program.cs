@@ -1,5 +1,8 @@
+using DotNetEnv;
 using GLMS.Web.Data;
 using Microsoft.EntityFrameworkCore;
+
+Env.Load(); // Load environment variables from .env
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,7 +11,8 @@ builder.Services.AddControllersWithViews();
 
 // Sql Server Connection (AndriySvyryd, 2025)
 builder.Services.AddDbContext<GlmsDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(Environment.GetEnvironmentVariable("SqlServerConnection")
+        ?? throw new InvalidOperationException("SqlServerConnection environment variable is not set in .env")));
 
 var app = builder.Build();
 
