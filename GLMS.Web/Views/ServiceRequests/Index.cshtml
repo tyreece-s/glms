@@ -1,0 +1,59 @@
+@model List<GLMS.Web.Models.ServiceRequest>
+
+@{
+    ViewData["Title"] = "Service Requests";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Service Requests</h2>
+    <a asp-action="Create" class="btn btn-primary">+ New Service Request</a>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No service requests yet.</p>
+}
+else
+{
+    <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Contract</th>
+                <th>Description</th>
+                <th>Currency</th>
+                <th>Original Cost</th>
+                <th>ZAR Cost</th>
+                <th>Rate</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var sr in Model)
+            {
+                <tr>
+                    <td>@(sr.Contract?.Name ?? $"Contract #{sr.ContractId}")</td>
+                    <td>@sr.Description</td>
+                    <td>@sr.OriginalCurrency</td>
+                    <td>@sr.CostOriginal.ToString("N2")</td>
+                    <td>R @sr.CostZar.ToString("N2")</td>
+                    <td>@sr.ExchangeRate.ToString("N4")</td>
+                    <td>
+                        <span class="badge @(sr.Status.ToString() == "Pending"    ? "bg-warning text-dark" :
+                                                                                                       sr.Status.ToString() == "InProgress" ? "bg-info text-dark" :
+                                                                                                       sr.Status.ToString() == "Completed" ? "bg-success" :
+                                                                                                       "bg-secondary")">
+                            @sr.Status
+                        </span>
+                    </td>
+                    <td>@sr.CreatedAt.ToString("dd MMM yyyy")</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@sr.Id" class="btn btn-sm btn-info">Details</a>
+                        <a asp-action="Delete" asp-route-id="@sr.Id" class="btn btn-sm btn-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

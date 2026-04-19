@@ -43,6 +43,9 @@ public class ServiceRequestService(
     // -> ContractStatusHandler -> FileTypeHandler -> CostValidationHandler
     private readonly List<IValidationHandler> _handlers = [.. handlers];
 
+    public Task<List<ServiceRequest>> GetAllAsync()
+    => _serviceRequestRepo.GetAllAsync();
+
     public Task<List<ServiceRequest>> GetByContractIdAsync(int contractId)
         => _serviceRequestRepo.GetByContractIdAsync(contractId);
 

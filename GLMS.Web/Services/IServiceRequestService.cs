@@ -11,6 +11,9 @@ namespace GLMS.Web.Services;
 
 public interface IServiceRequestService
 {
+    // Gets all service requests across all contracts
+    Task<List<ServiceRequest>> GetAllAsync();
+
     // -> Returns all service requests for a given contract (for list views)
     Task<List<ServiceRequest>> GetByContractIdAsync(int contractId);
 

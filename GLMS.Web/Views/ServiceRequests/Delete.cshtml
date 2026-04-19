@@ -1,0 +1,41 @@
+@* Delete.cshtml — confirmation page before permanent deletion of a service request
+   -> Shows full financial record so user can verify before deleting
+   -> Deletion is permanent — no soft delete implemented *@
+
+@model GLMS.Web.Models.ServiceRequest
+
+@{
+    ViewData["Title"] = "Delete Service Request";
+}
+
+<h2>Delete Service Request</h2>
+<hr />
+
+<div class="alert alert-danger">
+    Are you sure you want to permanently delete this service request? This action cannot be undone.
+</div>
+
+<dl class="row">
+    <dt class="col-sm-3">Contract</dt>
+    <dd class="col-sm-9">@(Model.Contract?.Name ?? $"Contract #{Model.ContractId}")</dd>
+
+    <dt class="col-sm-3">Description</dt>
+    <dd class="col-sm-9">@Model.Description</dd>
+
+    <dt class="col-sm-3">Original Cost</dt>
+    <dd class="col-sm-9">@Model.CostOriginal.ToString("N2") @Model.OriginalCurrency</dd>
+
+    <dt class="col-sm-3">ZAR Cost</dt>
+    <dd class="col-sm-9">R @Model.CostZar.ToString("N2")</dd>
+
+    <dt class="col-sm-3">Status</dt>
+    <dd class="col-sm-9">@Model.Status</dd>
+
+    <dt class="col-sm-3">Created</dt>
+    <dd class="col-sm-9">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</dd>
+</dl>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Yes, Delete</button>
+    <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+</form>

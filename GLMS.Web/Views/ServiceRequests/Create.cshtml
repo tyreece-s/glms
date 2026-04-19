@@ -1,0 +1,59 @@
+@model GLMS.Web.ViewModels.CreateServiceRequestViewModel
+
+@{
+    ViewData["Title"] = "New Service Request";
+}
+
+<h2>New Service Request</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-7">
+        <form asp-action="Create" enctype="multipart/form-data">
+            @* ValidationSummary shows both ModelState errors and CoR chain errors
+               -> ModelState.AddModelError(string.Empty, result.ErrorMessage) in controller
+                  surfaces here as a form-level error, not a field-level error *@
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="ContractId" class="form-label">Contract</label>
+                <select asp-for="ContractId" asp-items="Model.ContractOptions" class="form-select">
+                    <option value="">— Select an Active Contract —</option>
+                </select>
+                <span asp-validation-for="ContractId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col mb-3">
+                    <label asp-for="CostAmount" class="form-label">Cost Amount</label>
+                    <input asp-for="CostAmount" class="form-control" type="number" step="0.01" min="0.01" />
+                    <span asp-validation-for="CostAmount" class="text-danger"></span>
+                </div>
+                <div class="col mb-3">
+                    <label asp-for="Currency" class="form-label">Currency</label>
+                    <select asp-for="Currency" asp-items="Model.CurrencyOptions" class="form-select"></select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="AttachedFile" class="form-label">Supporting Document (PDF, optional)</label>
+                <input asp-for="AttachedFile" class="form-control" type="file" accept=".pdf" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Submit Request</button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
