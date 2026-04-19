@@ -1,0 +1,68 @@
+@model GLMS.Web.ViewModels.ContractFormViewModel
+
+@{
+    ViewData["Title"] = "New Contract";
+}
+
+<h2>New Contract</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-7">
+        <form asp-action="Create" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ClientId" class="form-label">Client</label>
+                <select asp-for="ClientId" asp-items="Model.ClientOptions" class="form-select">
+                    <option value="">— Select a Client —</option>
+                </select>
+                <span asp-validation-for="ClientId" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col mb-3">
+                    <label asp-for="StartDate" class="form-label"></label>
+                    <input asp-for="StartDate" class="form-control" type="date" />
+                    <span asp-validation-for="StartDate" class="text-danger"></span>
+                </div>
+                <div class="col mb-3">
+                    <label asp-for="EndDate" class="form-label"></label>
+                    <input asp-for="EndDate" class="form-control" type="date" />
+                    <span asp-validation-for="EndDate" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ServiceLevel" class="form-label"></label>
+                <select asp-for="ServiceLevel" asp-items="Model.ServiceLevelOptions" class="form-select"></select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Status" class="form-label"></label>
+                <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select"></select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="File" class="form-label">Signed Agreement (PDF, optional)</label>
+                <input asp-for="File" class="form-control" type="file" accept=".pdf" />
+                <div class="form-text">Only PDF files are accepted. Max file size applies.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Create</button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
