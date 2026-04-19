@@ -8,6 +8,10 @@ namespace GLMS.Web.Patterns.Strategy;
 // (Refactoring Guru, 2014a) (Rahman, 2023)
 public interface ICurrencyConversionStrategy
 {
+    // Currency code this strategy handles —> used as dictionary key in ServiceRequestService
+    // -> e.g. "USD", "EUR", "GBP"
+    string CurrencyCode { get; }
+
     // Applies the conversion algorithm for this strategy's currency pair.
     // -> amount: the original cost entered by the user e.g. 100.00 USD
     // -> rate: the live exchange rate from IExchangeRateProvider e.g. 16.35

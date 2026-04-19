@@ -4,65 +4,59 @@ using FluentAssertions;
 namespace GLMS.Tests.Strategy;
 
 // Unit tests for UsdToZarStrategy.
-// -> No mocks needed — pure math, no external dependencies needed.
-// -> Covers edge cases e.g. zero amount, zero rate, negative amount etc.
+// -> No mocks needed — pure math, no external dependencies.
+// -> Covers CurrencyCode property, edge cases: zero amount, zero rate, negative amount.
 // (Fluent Assertions, 2026) (Refactoring Guru, n.d.) (Tripathi, 2024)
 public class UsdToZarStrategyTests
 {
-    private readonly UsdToZarStrategy _strategy = new(); // class under test
+    private readonly UsdToZarStrategy _strategy = new();
 
     [Fact]
-    // 1. Valid Amount and Rate —> Normal conversion from USD to ZAR.
+    // 1. CurrencyCode must be "USD" — dictionary resolver in ServiceRequestService keys off this
+    public void CurrencyCode_IsUsd()
+    {
+        _strategy.CurrencyCode.Should().Be("USD");
+    }
+
+    [Fact]
+    // 2. Valid Amount and Rate -> normal conversion from USD to ZAR.
     public void Convert_ValidAmountAndRate_ReturnsCorrectZarAmount()
     {
-        // Arrange: 100 USD at a rate of 18.45
-        var amount = 100m;
-        var rate = 18.45m;
+        var result = _strategy.Convert(100m, 18.45m);
 
-        // Act
-        var result = _strategy.Convert(amount, rate);
-
-        // Assert: 100 * 18.45 = 1845.00
+        // 100 * 18.45 = 1845.00
         result.Should().Be(1845.00m);
     }
 
     [Fact]
-    // 2. Edge case —> zero amount should always return zero regardless of rate.
+    // 3. Edge case -> zero amount should always return zero regardless of rate.
     public void Convert_ZeroAmount_ReturnsZero()
     {
-        var result = _strategy.Convert(0m, 18.45m);
-
-        result.Should().Be(0m);
+        _strategy.Convert(0m, 18.45m).Should().Be(0m);
     }
 
     [Fact]
-    // 3. Edge case —> zero rate means the currency has no value, result must be zero.
+    // 4. Edge case -> zero rate means the currency has no value, result must be zero.
     public void Convert_ZeroRate_ReturnsZero()
     {
-        var result = _strategy.Convert(100m, 0m);
-
-        result.Should().Be(0m);
+        _strategy.Convert(100m, 0m).Should().Be(0m);
     }
 
     [Fact]
-    // 4. Edge case —> negative amount returns a negative result.
-    // -> Expected behaviour as the strategy does not validate against negatives.
-    // -> That responsibility belongs to CostValidationHandler in the CoR chain (Refactoring Guru, n.d.)
+    // 5. Edge case -> negative amount returns a negative result.
+    // -> Expected behaviour — strategy does not validate against negatives.
+    // -> That responsibility belongs to CostValidationHandler in the CoR chain.
     public void Convert_NegativeAmount_ReturnsNegativeResult()
     {
-        var result = _strategy.Convert(-50m, 18.45m);
-
         // -50 * 18.45 = -922.50
-        result.Should().Be(-922.50m);
+        _strategy.Convert(-50m, 18.45m).Should().Be(-922.50m);
     }
 
     [Fact]
-    // 5. Edge case —> both inputs zero, result must be zero.
+    // 6. Edge case -> both inputs zero, result must be zero.
     public void Convert_BothZero_ReturnsZero()
     {
-        var result = _strategy.Convert(0m, 0m);
-
-        result.Should().Be(0m);
+        _strategy.Convert(0m, 0m).Should().Be(0m);
     }
 }
 
