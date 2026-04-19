@@ -1,18 +1,48 @@
 using DotNetEnv;
 using GLMS.Web.Data;
+using GLMS.Web.Patterns.Strategy;
+using GLMS.Web.Patterns.Validation;
+using GLMS.Web.Repositories;
+using GLMS.Web.Services;
 using Microsoft.EntityFrameworkCore;
 
-Env.Load(); // Load environment variables from .env
+Env.Load(); // load env vars from .env
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-
 // Sql Server Connection (AndriySvyryd, 2025)
 builder.Services.AddDbContext<GlmsDbContext>(options =>
     options.UseSqlServer(Environment.GetEnvironmentVariable("SqlServerConnection")
         ?? throw new InvalidOperationException("SqlServerConnection environment variable is not set in .env")));
+// Memory cache
+builder.Services.AddMemoryCache();
+// Repositories
+builder.Services.AddScoped<IClientRepository, ClientRepository>();
+builder.Services.AddScoped<IContractRepository, ContractRepository>();
+builder.Services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
+// File storage
+builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+// Strategy Pattern -> exchange rate providers
+builder.Services.AddHttpClient<ExchangeRateApiProvider>();
+builder.Services.AddScoped<IExchangeRateProvider>(sp =>
+    new CachedExchangeRateProvider(
+        sp.GetRequiredService<ExchangeRateApiProvider>(),
+        sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(),
+        sp.GetRequiredService<ILogger<CachedExchangeRateProvider>>()));
+// Strategy Pattern -> currency conversion
+builder.Services.AddScoped<ICurrencyConversionStrategy, UsdToZarStrategy>();
+builder.Services.AddScoped<ICurrencyConversionStrategy, EurToZarStrategy>();
+// Chain of Responsibility Pattern
+builder.Services.AddTransient<IValidationHandler, ContractStatusHandler>();
+builder.Services.AddTransient<IValidationHandler, FileTypeHandler>();
+builder.Services.AddTransient<IValidationHandler, CostValidationHandler>();
+// Services
+builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<IContractService, ContractService>();
+builder.Services.AddScoped<IServiceRequestService, ServiceRequestService>();
+
 
 var app = builder.Build();
 
