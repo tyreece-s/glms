@@ -31,6 +31,15 @@ public class ServiceRequest
 
     public ServiceRequestStatus Status { get; set; } = ServiceRequestStatus.Pending;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // File attachment (optional)
+    // -> StoredFileName: UUID.pdf on disk -> prevents filename collisions between requests
+    // -> OriginalFileName: user's original filename -> restored when user downloads
+    [MaxLength(255)]
+    public string? StoredFileName { get; set; }
+
+    [MaxLength(255)]
+    public string? OriginalFileName { get; set; }
 }
 
 // References:

@@ -24,5 +24,10 @@ public interface IServiceRequestService
     // -> Returns ValidationResult so controller can show errors without exceptions
     Task<ValidationResult> CreateAsync(ServiceRequestDto dto);
 
+    // Updates description, status, and optionally replaces the attached file
+    // -> If a new file is provided: old file deleted from disk, new file saved, both filenames updated
+    // -> If no new file: existing filenames left unchanged
+    Task UpdateAsync(ServiceRequest serviceRequest, IFormFile? newFile);
+
     Task DeleteAsync(int id);
 }

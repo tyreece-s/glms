@@ -15,10 +15,12 @@ namespace GLMS.Web.Controllers;
 
 public class ServiceRequestsController(
     IServiceRequestService serviceRequests,
-    IContractService contracts) : Controller
+    IContractService contracts,
+    IFileStorageService fileStorage) : Controller
 {
     private readonly IServiceRequestService _serviceRequests = serviceRequests;
     private readonly IContractService _contracts = contracts;
+    private readonly IFileStorageService _fileStorage = fileStorage;
 
     // GET /ServiceRequests
     // -> Shows all service requests across all contracts
@@ -34,6 +36,23 @@ public class ServiceRequestsController(
         var request = await _serviceRequests.GetByIdAsync(id);
         if (request is null) return NotFound();
         return View(request);
+    }
+
+    // GET /ServiceRequests/Download/5
+    // -> Reads file from disk using stored UUID filename
+    // -> Returns it to the browser under the original filename
+    public async Task<IActionResult> Download(int id)
+    {
+        var request = await _serviceRequests.GetByIdAsync(id);
+
+        if (request is null) return NotFound();
+        if (request.StoredFileName is null) return NotFound();
+
+        var result = await _fileStorage.LoadAsync(request.StoredFileName, request.OriginalFileName!);
+
+        if (result is null) return NotFound();
+
+        return File(result.Content, result.ContentType, result.OriginalFileName);
     }
 
     // GET /ServiceRequests/Create?contractId=5

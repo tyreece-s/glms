@@ -25,12 +25,14 @@ public class ServiceRequestService(
     IExchangeRateProvider rateProvider,
     IEnumerable<ICurrencyConversionStrategy> strategies,
     IEnumerable<IValidationHandler> handlers,
-    ILogger<ServiceRequestService> logger) : IServiceRequestService
+    ILogger<ServiceRequestService> logger,
+    IFileStorageService fileStorage) : IServiceRequestService
 {
     private readonly IServiceRequestRepository _serviceRequestRepo = serviceRequestRepo;
     private readonly IContractRepository _contractRepo = contractRepo;
     private readonly IExchangeRateProvider _rateProvider = rateProvider;
     private readonly ILogger<ServiceRequestService> _logger = logger;
+    private readonly IFileStorageService _fileStorage = fileStorage;
 
     // Dictionary keyed by CurrencyCode — resolved once at construction time
     // -> "USD" -> UsdToZarStrategy, "EUR" -> EurToZarStrategy
@@ -110,6 +112,17 @@ public class ServiceRequestService(
         // Step 8: Convert to ZAR using selected strategy
         var costZar = strategy.Convert(dto.CostAmount, rate);
 
+        // Save file to disk if one was attached and passed CoR validation
+        string? storedFileName = null;
+        string? originalFileName = null;
+
+        if (dto.AttachedFile is not null)
+        {
+            var fileResult = await _fileStorage.SaveAsync(dto.AttachedFile);
+            storedFileName = fileResult.StoredFileName;
+            originalFileName = fileResult.OriginalFileName;
+        }
+
         // Step 9: Build entity and persist
         var serviceRequest = new ServiceRequest
         {
@@ -120,7 +133,9 @@ public class ServiceRequestService(
             CostZar = costZar,
             ExchangeRate = rate,
             Status = ServiceRequestStatus.Pending,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            StoredFileName = storedFileName,
+            OriginalFileName = originalFileName
         };
 
         await _serviceRequestRepo.AddAsync(serviceRequest);
@@ -133,7 +148,31 @@ public class ServiceRequestService(
         return new ValidationResult { IsValid = true };
     }
 
-    public Task DeleteAsync(int id) => _serviceRequestRepo.DeleteAsync(id);
+    public async Task UpdateAsync(ServiceRequest serviceRequest, IFormFile? newFile)
+    {
+        if (newFile is not null)
+        {
+            // Delete old file from disk if one exists
+            if (serviceRequest.StoredFileName is not null)
+                _fileStorage.Delete(serviceRequest.StoredFileName);
+
+            var fileResult = await _fileStorage.SaveAsync(newFile);
+            serviceRequest.StoredFileName = fileResult.StoredFileName;
+            serviceRequest.OriginalFileName = fileResult.OriginalFileName;
+        }
+
+        await _serviceRequestRepo.UpdateAsync(serviceRequest);
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        var serviceRequest = await _serviceRequestRepo.GetByIdAsync(id);
+
+        if (serviceRequest?.StoredFileName is not null)
+            _fileStorage.Delete(serviceRequest.StoredFileName);
+
+        await _serviceRequestRepo.DeleteAsync(id);
+    }
 
     // Builds the CoR chain dynamically from registered handlers
     // -> Links each handler to the next via SetNext()

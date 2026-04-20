@@ -27,8 +27,8 @@
     <dt class="col-sm-3">Status</dt>
     <dd class="col-sm-9">
         <span class="badge @(Model.Status.ToString() == " Pending" ? "bg-warning text-dark" :
-                                      Model.Status.ToString() == "InProgress" ? "bg-info text-dark" : Model.Status.ToString() == "Completed"
-                                      ? "bg-success" : "bg-secondary" )">
+                                                                Model.Status.ToString() == "InProgress" ? "bg-info text-dark" : Model.Status.ToString() == "Completed"
+                                                                ? "bg-success" : "bg-secondary" )">
             @Model.Status
         </span>
     </dd>
@@ -50,6 +50,11 @@
 
     <dt class="col-sm-3">Created</dt>
     <dd class="col-sm-9">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</dd>
+    @if (Model.OriginalFileName is not null)
+    {
+        <dt>Attachment</dt>
+        <dd><a asp-action="Download" asp-route-id="@Model.Id">@Model.OriginalFileName</a></dd>
+    }
 </dl>
 
 <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger mt-2">Delete</a>
