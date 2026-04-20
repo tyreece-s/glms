@@ -4,18 +4,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GLMS.Web.Repositories;
 
-// Concrete implementation of IClientRepository
-// -> all data access for Client entities lives here, nowhere else
-// -> GlmsDbContext is the only dependency -> injected via constructor
-// -> all methods are async -> thread never blocks waiting for SQL (LU4: async/await)
-// -> service layer holds IClientRepository, never this concrete class
-//    -> swap database provider here without touching any service or controller
+/* 
+Concrete implementation of IClientRepository
+-> All CRUD for Client entities happens here (tdykstra, n.d.).
+-> Dependancy Injection (DI) of GlmsDbContext via constructor from Program.cs (gewarren, 2026a).
+-> Swap database providers or mock this repository for testing,
+   without changing the service or controller layers here (tdykstra, n.d.).
+-> Async methods to support non-blocking I/O operations accross the application (BillWagner, n.d.)
+*/
 
 public class ClientRepository(GlmsDbContext db) : IClientRepository
 {
-    private readonly GlmsDbContext _db = db;
+    private readonly GlmsDbContext _db = db; // instance of db context injected via constructor
 
-    // Fetches all clients ordered by name -> predictable display order in views
+    // Fetch all clients ordered by name
     public async Task<List<Client>> GetAllAsync()
     {
         return await _db.Clients
@@ -23,27 +25,27 @@ public class ClientRepository(GlmsDbContext db) : IClientRepository
             .ToListAsync();
     }
 
-    // Fetches a single client by PK -> returns null if not found (caller handles the null)
+    // Fetch a single client by PK
     public async Task<Client?> GetByIdAsync(int id)
     {
         return await _db.Clients.FindAsync(id);
     }
 
-    // Adds a new client and commits the transaction
+    // Add a new client
     public async Task AddAsync(Client client)
     {
         _db.Clients.Add(client);
         await _db.SaveChangesAsync();
     }
 
-    // Marks the client entity as modified and commits the transaction
+    // Update an existing client
     public async Task UpdateAsync(Client client)
     {
         _db.Clients.Update(client);
         await _db.SaveChangesAsync();
     }
 
-    // Finds and removes a client by PK -> no-op if client does not exist
+    // Finds and removes a client by PK if it exists
     public async Task DeleteAsync(int id)
     {
         var client = await _db.Clients.FindAsync(id);

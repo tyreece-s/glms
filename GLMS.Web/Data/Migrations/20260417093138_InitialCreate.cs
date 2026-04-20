@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace GLMS.Web.Migrations
+namespace GLMS.Web.Data.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

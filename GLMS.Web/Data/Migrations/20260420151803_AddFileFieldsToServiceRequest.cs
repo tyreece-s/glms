@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace GLMS.Web.Migrations
+namespace GLMS.Web.Data.Migrations
 {
     /// <inheritdoc />
     public partial class AddFileFieldsToServiceRequest : Migration

@@ -3,21 +3,18 @@ using GLMS.Web.Repositories;
 
 namespace GLMS.Web.Services;
 
-// ClientService.cs
-// Concrete implementation of IClientService
-// -> Thin wrapper over IClientRepository — no business rules on clients
-// -> Controllers never touch repositories, they go through this service
+/*
+Concrete implementation of IClientService:
+-> Thin orchestration layer which hands over all data operations to IClientRepository (tdykstra, n.d.).
+-> DI of IClientRepository via constructor (gewarren, 2026a).
+-> Business logic can be swapped or expanded here without affecting controllers or repositories (Kaan Celiker, 2024).
+*/
 
-public class ClientService : IClientService
+public class ClientService(IClientRepository repo) : IClientService
 {
-    private readonly IClientRepository _repo;
+    private readonly IClientRepository _repo = repo; // instance of repository injected via constructor
 
-    // IClientRepository injected by DI — never instantiated directly
-    public ClientService(IClientRepository repo)
-    {
-        _repo = repo;
-    }
-
+    // All Client Operations delegated to repository
     public Task<List<Client>> GetAllAsync() => _repo.GetAllAsync();
 
     public Task<Client?> GetByIdAsync(int id) => _repo.GetByIdAsync(id);

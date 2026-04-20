@@ -2,14 +2,17 @@ using GLMS.Web.Models;
 
 namespace GLMS.Web.Services;
 
-// IClientService.cs
-// Service interface for all client operations
-// -> Controllers depend on this abstraction, never on ClientService directly
-// -> Enables mocking in tests and clean DI registration in Program.cs
+/* 
+Service Interface for Client:
+-> Defines the business logic layer for Client operations (tdykstra, 2024a).
+-> Controllers depend on this abstraction and never on IClientRepository (tdykstra, 2024a).
+-> Facilitates mocking in tests and TDD (Rahman, 2020).
+-> Async methods to support non-blocking I/O operations accross the application (BillWagner, n.d.) 
+*/
 
 public interface IClientService
 {
-    // Standard async CRUD — mirrors repository but lives at business logic level
+    // All Client Operations
     Task<List<Client>> GetAllAsync();
     Task<Client?> GetByIdAsync(int id);
     Task AddAsync(Client client);

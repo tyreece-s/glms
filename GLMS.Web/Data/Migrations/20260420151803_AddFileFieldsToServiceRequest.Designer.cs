@@ -9,11 +9,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace GLMS.Web.Migrations
+namespace GLMS.Web.Data.Migrations
 {
     [DbContext(typeof(GlmsDbContext))]
-    [Migration("20260417093138_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20260420151803_AddFileFieldsToServiceRequest")]
+    partial class AddFileFieldsToServiceRequest
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -142,8 +142,16 @@ namespace GLMS.Web.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
 
+                    b.Property<string>("OriginalFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<string>("StoredFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.HasKey("Id");
 
