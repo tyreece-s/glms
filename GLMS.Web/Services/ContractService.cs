@@ -59,11 +59,18 @@ public class ContractService(IContractRepository repo, IFileStorageService fileS
         await _repo.AddAsync(contract);
     }
 
-    public Task UpdateAsync(Contract contract)
+    public async Task UpdateAsync(Contract contract, IFormFile? file = null)
     {
-        // -> Updates contract details only — PDF is immutable post-creation
-        // -> Document replacement intentionally excluded (compliance / audit trail)
-        return _repo.UpdateAsync(contract);
+        // -> File is immutable once set — only saves if no file currently exists
+        // -> Preserves audit trail: original signed agreement cannot be silently overwritten
+        if (file != null && string.IsNullOrEmpty(contract.StoredFileName))
+        {
+            var result = await _fileStorage.SaveAsync(file);
+            contract.StoredFileName = result.StoredFileName;
+            contract.OriginalFileName = result.OriginalFileName;
+        }
+
+        await _repo.UpdateAsync(contract);
     }
 
     public async Task UpdateStatusAsync(int id, ContractStatus newStatus)

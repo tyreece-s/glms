@@ -23,7 +23,7 @@ public interface IContractService
     // -> Creates contract and optionally saves an attached PDF file
     Task AddAsync(Contract contract, IFormFile? file = null);
 
-    Task UpdateAsync(Contract contract);
+    Task UpdateAsync(Contract contract, IFormFile? file = null);
 
     // -> Transitions contract to a new status and persists
     Task UpdateStatusAsync(int id, ContractStatus newStatus);

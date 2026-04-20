@@ -99,8 +99,9 @@ public class ContractsController(
     }
 
     // POST /Contracts/Edit/5
-    // -> PDF is immutable post-creation —> no file upload on Edit
-    // -> StoredFileName and OriginalFileName carried as hidden fields to preserve them
+    // -> Passes vm.File to UpdateAsync
+    // -> Service enforces immutability: file only saved if none currently exists
+    // -> StoredFileName and OriginalFileName preserved via hidden fields when no upload occurs
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, ContractFormViewModel vm)
@@ -124,12 +125,13 @@ public class ContractsController(
             EndDate = vm.EndDate,
             ServiceLevel = vm.ServiceLevel,
             Status = vm.Status,
-            // -> Preserve existing file references —> UpdateAsync does not touch files
             StoredFileName = vm.StoredFileName,
             OriginalFileName = vm.OriginalFileName
         };
 
-        await _contracts.UpdateAsync(contract);
+        // -> vm.File is null when no file was uploaded (existing file shown as read-only)
+        // -> vm.File has a value when contract had no file and user uploaded one
+        await _contracts.UpdateAsync(contract, vm.File);
         return RedirectToAction(nameof(Index));
     }
 
