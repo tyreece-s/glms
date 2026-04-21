@@ -26,6 +26,7 @@ public class ServiceRequestServiceTests
     private readonly Mock<IContractRepository> _contractRepoMock = new();
     private readonly Mock<IExchangeRateProvider> _rateProviderMock = new();
     private readonly Mock<ILogger<ServiceRequestService>> _loggerMock = new();
+    private readonly Mock<IFileStorageService> _fileStorageMock = new();
 
     // Real strategy instances — pure math, no dependencies, no reason to mock
     private readonly List<ICurrencyConversionStrategy> _strategies = new()
@@ -50,7 +51,8 @@ public class ServiceRequestServiceTests
         _rateProviderMock.Object,
         _strategies,
         _handlers,
-        _loggerMock.Object);
+        _loggerMock.Object,
+        _fileStorageMock.Object);
 
     // Helper — builds a contract with a given status and hydrated State
     // -> State must be set here because [NotMapped] — EF never sets it

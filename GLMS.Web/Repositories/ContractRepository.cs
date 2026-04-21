@@ -5,20 +5,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GLMS.Web.Repositories;
 
-// Concrete implementation of IContractRepository
-// -> all data access for Contract entities lives here, nowhere else
-// -> two methods beyond standard CRUD:
-//    -> GetByIdWithClientAsync  : eager loads related Client via .Include() (single SQL JOIN)
-//    -> GetByStatusAndDateRangeAsync : LINQ filter using deferred execution (AsQueryable)
-//       -> only the filters that are non-null are applied
-//       -> EF Core builds one optimised SQL query, no in-memory filtering
+/* 
+Concrete implementation of IContractRepository:
+-> All CRUD for Contract entities happens here (tdykstra, n.d.).
+*/
 
 public class ContractRepository(GlmsDbContext db) : IContractRepository
 {
     private readonly GlmsDbContext _db = db;
 
-    // Fetches all contracts with their related Client eagerly loaded
-    // -> ordered by start date for predictable display order
+    // Fetches all contracts with their related Client ordered by StartDate
     public async Task<List<Contract>> GetAllAsync()
     {
         return await _db.Contracts
@@ -27,28 +23,24 @@ public class ContractRepository(GlmsDbContext db) : IContractRepository
             .ToListAsync();
     }
 
-    // Fetches a single contract by PK -> returns null if not found
-    // -> does NOT load related Client -> use GetByIdWithClientAsync when Client is needed
+    // Fetches a single contract by Pk
     public async Task<Contract?> GetByIdAsync(int id)
     {
         return await _db.Contracts.FindAsync(id);
     }
 
-    // Fetches a single contract by PK with its related Client eagerly loaded
-    // -> used on detail/edit views where Client.Name must be displayed
-    // -> .Include() translates to a SQL JOIN -> one round trip to the database
+    // Fetches a single contract by Pk with its related Client
     public async Task<Contract?> GetByIdWithClientAsync(int id)
     {
         return await _db.Contracts
             .Include(c => c.Client)
+            .Include(c => c.ServiceRequests)
             .FirstOrDefaultAsync(c => c.Id == id);
     }
 
-    // LINQ filter: builds a deferred query and applies only the provided filters
-    // -> AsQueryable() -> query is not yet sent to SQL at this point
-    // -> each .Where() call appends a SQL WHERE clause only if the parameter has a value
-    // -> ToListAsync() -> EF Core compiles the final SQL and executes it once
-    // -> result is ordered by StartDate for consistent presentation
+    // LINQ filter:
+    // -> dynamically builds the query based on which parameters have values
+    // -> filters by status and/or start/end date range.
     public async Task<List<Contract>> GetByStatusAndDateRangeAsync(
         ContractStatus? status,
         DateTime? from,
@@ -56,41 +48,39 @@ public class ContractRepository(GlmsDbContext db) : IContractRepository
     {
         var query = _db.Contracts
             .Include(c => c.Client)
-            .AsQueryable();
+            .AsQueryable(); // start with base queryable to build on with dynamic filters (dotnet-bot, 2026b)
 
         // Append status filter only if a status was provided
         if (status.HasValue)
             query = query.Where(c => c.Status == status.Value);
 
-        // Append start date lower bound only if provided
+        // Append start date if provided
         if (from.HasValue)
             query = query.Where(c => c.StartDate >= from.Value);
 
-        // Append end date upper bound only if provided
+        // Append end date if provided
         if (to.HasValue)
             query = query.Where(c => c.EndDate <= to.Value);
 
         return await query
             .OrderBy(c => c.StartDate)
-            .ToListAsync();
+            .ToListAsync(); // execute the created query and return results
     }
 
-    // Adds a new contract and commits the transaction
+    // Adds a new contract
     public async Task AddAsync(Contract contract)
     {
         _db.Contracts.Add(contract);
         await _db.SaveChangesAsync();
     }
 
-    // Marks the contract entity as modified and commits the transaction
+    // Updates an existing contract
     public async Task UpdateAsync(Contract contract)
     {
-        _db.Contracts.Update(contract);
         await _db.SaveChangesAsync();
     }
 
-    // Finds and removes a contract by PK -> no-op if contract does not exist
-    // -> Cascade delete configured in GlmsDbContext will remove related ServiceRequests
+    // Deletes a contract by primary key
     public async Task DeleteAsync(int id)
     {
         var contract = await _db.Contracts.FindAsync(id);

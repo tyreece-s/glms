@@ -4,23 +4,22 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GLMS.Web.Controllers;
 
-// ClientsController.cs
-// -> Handles HTTP routing for the /Clients section
-// -> receives request, calls service, returns view
-// -> No DbContext access, no business logic — all delegated to IClientService
+// Clients Controller
+// -> Handles HTTP requests for Client actions
+// -> Receives a request, calls the service, returns the view (Oussama Belhadi, 2025)
 
 public class ClientsController(IClientService clients) : Controller
 {
     private readonly IClientService _clients = clients;
 
-    // GET /Clients — list all clients
+    // GET /Clients —> list all clients
     public async Task<IActionResult> Index()
     {
         var clients = await _clients.GetAllAsync();
         return View(clients);
     }
 
-    // GET /Clients/Details/5
+    // GET /Clients/Details/5 -> show details for a specific client
     public async Task<IActionResult> Details(int id)
     {
         var client = await _clients.GetByIdAsync(id);
@@ -28,23 +27,21 @@ public class ClientsController(IClientService clients) : Controller
         return View(client);
     }
 
-    // GET /Clients/Create — render empty form
+    // GET /Clients/Create —> renders empty create form
     public IActionResult Create() => View();
 
-    // POST /Clients/Create — submit form data
-    // -> [ValidateAntiForgeryToken] prevents cross-site request forgery (CSRF)
-    // -> ModelState.IsValid checks Data Annotations on Client model (e.g. [Required])
+    // POST /Clients/Create —> submit create form data
     [HttpPost]
-    [ValidateAntiForgeryToken]
+    [ValidateAntiForgeryToken] // prevents cross-site request forgery (CSRF) (tdykstra, 2025c)
     public async Task<IActionResult> Create(Client client)
     {
-        if (!ModelState.IsValid) return View(client);
+        if (!ModelState.IsValid) return View(client); // validates the model based on data annotations e.g. [Required] etc. (tdykstra, 2025b)
 
         await _clients.AddAsync(client);
         return RedirectToAction(nameof(Index));
     }
 
-    // GET /Clients/Edit/5
+    // GET /Clients/Edit/5 —> shows edit form with existing client data
     public async Task<IActionResult> Edit(int id)
     {
         var client = await _clients.GetByIdAsync(id);
@@ -52,19 +49,19 @@ public class ClientsController(IClientService clients) : Controller
         return View(client);
     }
 
-    // POST /Clients/Edit/5
+    // POST /Clients/Edit/5 —> submit edit form data
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Client client)
     {
-        if (id != client.Id) return BadRequest();
+        if (id != client.Id) return BadRequest(); // check route id matches client id from form data
         if (!ModelState.IsValid) return View(client);
 
         await _clients.UpdateAsync(client);
         return RedirectToAction(nameof(Index));
     }
 
-    // GET /Clients/Delete/5 — confirmation page
+    // GET /Clients/Delete/5 —> delete confirmation page
     public async Task<IActionResult> Delete(int id)
     {
         var client = await _clients.GetByIdAsync(id);
@@ -72,7 +69,7 @@ public class ClientsController(IClientService clients) : Controller
         return View(client);
     }
 
-    // POST /Clients/Delete/5 — confirmed deletion
+    // POST /Clients/Delete/5 —> confirmed deletion
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

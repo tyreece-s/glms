@@ -1,6 +1,9 @@
 namespace GLMS.Web.Models.Enums;
 
-// Represents the current processing state of a service requests
+/*
+Service Request Status Enum:
+-> Represents the current processing state of a service requests 
+*/
 public enum ServiceRequestStatus
 {
     Pending,      // Raised but not yet assigned

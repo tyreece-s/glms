@@ -34,7 +34,7 @@ public class FileStorageServiceTests : IDisposable
     // Builds a fake IFormFile from raw bytes, with a given filename and content type
     private static IFormFile MakeFakeFile(string fileName, string contentType, byte[]? content = null)
     {
-        var bytes = content ?? [0x25, 0x50, 0x44, 0x46]; // "%PDF" magic bytes
+        var bytes = content ?? [0x25, 0x50, 0x44, 0x46, 0x2D]; // "%PDF-" magic bytes
         var stream = new MemoryStream(bytes);
         return new FormFile(stream, 0, bytes.Length, "file", fileName)
         {

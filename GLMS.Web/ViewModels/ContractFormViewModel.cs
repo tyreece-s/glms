@@ -4,41 +4,45 @@ using GLMS.Web.Models.Enums;
 
 namespace GLMS.Web.ViewModels;
 
-// ContractFormViewModel.cs
-// -> Used by both Create and Edit views
-// -> Holds editable contract fields + dropdown option lists + optional PDF upload
+/*
+ContractFormViewModel:
+-> Carries form data for Contract Create and Edit views
+-> Shapes the data for Contract Create and Edit forms (jongalloway, 2022)
+-> Not an EF entity, never saved, not for inter-layer transfer (Stonis, 2022)
+-> Exists because IFormFile cannot live on an EF model and carries IFormFile fields 
+   for uploads and Data Annotations for format-only validation (jongalloway, 2022)
+-> Dropdown options populated by controller before rendering form (Saini, 2021)   
+*/
 
 public class ContractFormViewModel
 {
-    // 0 on Create, set on Edit — carried as hidden field through POST
     public int Id { get; set; }
 
-    [Required, MaxLength(150)]
+    [Required(ErrorMessage = "Please enter a contract name.")]
+    [MaxLength(150, ErrorMessage = "Contract name cannot exceed 150 characters.")]
     public string Name { get; set; } = string.Empty;
 
-    // Foreign key — bound to ClientOptions dropdown
-    [Required]
+    // Foreign key —> bound to ClientOptions dropdown
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a client.")]
     public int ClientId { get; set; }
 
     public DateTime StartDate { get; set; } = DateTime.Today;
     public DateTime EndDate { get; set; } = DateTime.Today.AddYears(1);
 
     // Bound to ServiceLevelOptions dropdown
+    [Display(Name = "Service Level")]
     public ServiceLevel ServiceLevel { get; set; } = ServiceLevel.Standard;
 
     // Bound to StatusOptions dropdown
     public ContractStatus Status { get; set; } = ContractStatus.Draft;
 
-    // PDF upload — only used on Create, ignored on Edit
-    // -> IFormFile cannot exist on EF model — that is why this ViewModel exists
     public IFormFile? File { get; set; }
 
-    // Carried through Edit so the view can show "current file" label
-    // -> Also preserved on UpdateAsync so EF doesn't null out the stored filenames
+    // Display-only values set by controller
     public string? StoredFileName { get; set; }
     public string? OriginalFileName { get; set; }
 
-    // Populated by controller before rendering — never posted back
+    // Populated by controller before rendering —> never posted back
     public List<SelectListItem> ClientOptions { get; set; } = [];
     public List<SelectListItem> ServiceLevelOptions { get; set; } = [];
     public List<SelectListItem> StatusOptions { get; set; } = [];

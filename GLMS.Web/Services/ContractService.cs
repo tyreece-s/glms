@@ -1,32 +1,37 @@
 using GLMS.Web.Models;
 using GLMS.Web.Models.Enums;
+using GLMS.Web.DTOs;
 using GLMS.Web.Patterns.State;
 using GLMS.Web.Repositories;
 
 namespace GLMS.Web.Services;
 
-// ContractService.cs
-// Concrete implementation of IContractService
-// -> Critical responsibility: every contract returned has State hydrated via ContractStateFactory
-// -> Without this, ContractStatusHandler in the CoR chain always fails with "state not resolved"
-// -> Owns file lifecycle: saves PDF on create, deletes from disk on contract delete
+/*
+Concrete implementation of IContractService:
+-> Every Contract returned has State populated via ContractStateFactory,
+   restoring runtime behaviour lost when the entity was saved to the database (Emre Berk Göğer, 2025)
+-> Uses FileService to handle PDF attachments, ensuring separation of concerns (Rahman, 2023)
+-> Validations passed to Controller for business rules via ValidationResult (StephenWalther, 2022)
+*/
 
 public class ContractService(IContractRepository repo, IFileStorageService fileStorage) : IContractService
 {
     private readonly IContractRepository _repo = repo;
     private readonly IFileStorageService _fileStorage = fileStorage;
 
+    // Returns all contracts
     public async Task<List<Contract>> GetAllAsync()
     {
         var contracts = await _repo.GetAllAsync();
 
-        // Hydrate State on every contract — EF never sets [NotMapped] properties
+        // Restore State via Factory for each contract before returning
         foreach (var c in contracts)
             c.State = ContractStateFactory.Create(c.Status);
 
         return contracts;
     }
 
+    // Returns a single contract by Pk
     public async Task<Contract?> GetByIdAsync(int id)
     {
         var contract = await _repo.GetByIdAsync(id);
@@ -36,9 +41,9 @@ public class ContractService(IContractRepository repo, IFileStorageService fileS
         return contract;
     }
 
+    // Returns a single contract by Pk with its related Client
     public async Task<Contract?> GetByIdWithClientAsync(int id)
     {
-        // -> Eager loads Client navigation property for views that display client name
         var contract = await _repo.GetByIdWithClientAsync(id);
         if (contract != null)
             contract.State = ContractStateFactory.Create(contract.Status);
@@ -46,68 +51,125 @@ public class ContractService(IContractRepository repo, IFileStorageService fileS
         return contract;
     }
 
-    public async Task AddAsync(Contract contract, IFormFile? file = null)
+    // Adds a new contract and optionally saves an attached PDF file
+    public async Task<ValidationResult> AddAsync(Contract contract, IFormFile? file = null)
     {
+        var dateValidation = EnsureValidDateRange(contract.StartDate, contract.EndDate); // check date range
+        if (!dateValidation.IsValid)
+            return dateValidation;
+
         if (file != null)
         {
-            // -> Save PDF to disk, store UUID name + original name on the contract
-            var result = await _fileStorage.SaveAsync(file);
-            contract.StoredFileName = result.StoredFileName;
-            contract.OriginalFileName = result.OriginalFileName;
+            try
+            {
+                // Save PDF to disk, store UUID name + original name on the contract
+                var result = await _fileStorage.SaveAsync(file);
+                contract.StoredFileName = result.StoredFileName;
+                contract.OriginalFileName = result.OriginalFileName;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ValidationResult.Failure(ex.Message); // return file validation errors to controller
+            }
         }
 
         await _repo.AddAsync(contract);
+        return ValidationResult.Success();
     }
 
-    public async Task UpdateAsync(Contract contract, IFormFile? file = null)
+    // Updates an existing contract and optionally replaces its attached PDF file if not uploaded already
+    public async Task<ValidationResult> UpdateAsync(Contract contract, IFormFile? file = null)
     {
-        // -> File is immutable once set — only saves if no file currently exists
-        // -> Preserves audit trail: original signed agreement cannot be silently overwritten
-        if (file != null && string.IsNullOrEmpty(contract.StoredFileName))
+        var existing = await _repo.GetByIdAsync(contract.Id); // load existing contract
+        if (existing is null)
+            return ValidationResult.Failure("Contract not found.");
+
+        var dateValidation = EnsureValidDateRange(contract.StartDate, contract.EndDate);
+        if (!dateValidation.IsValid)
+            return dateValidation;
+
+        // Update fields
+        existing.Name = contract.Name;
+        existing.StartDate = contract.StartDate;
+        existing.EndDate = contract.EndDate;
+        existing.Status = contract.Status;
+        existing.State = ContractStateFactory.Create(existing.Status);
+        existing.ClientId = contract.ClientId;
+        existing.ServiceLevel = contract.ServiceLevel;
+
+        // File is immutable once set —> only allow upload if there is no existing file
+        if (file is not null && string.IsNullOrEmpty(existing.StoredFileName))
         {
-            var result = await _fileStorage.SaveAsync(file);
-            contract.StoredFileName = result.StoredFileName;
-            contract.OriginalFileName = result.OriginalFileName;
+            try
+            {
+                var result = await _fileStorage.SaveAsync(file); // save new file to disk
+                existing.StoredFileName = result.StoredFileName;
+                existing.OriginalFileName = result.OriginalFileName;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ValidationResult.Failure(ex.Message); // return file validation errors to controller
+            }
         }
 
-        await _repo.UpdateAsync(contract);
+        await _repo.UpdateAsync(existing);
+        return ValidationResult.Success();
     }
 
-    public async Task UpdateStatusAsync(int id, ContractStatus newStatus)
+    // Updates only the status of a contract
+    public async Task<ValidationResult> UpdateStatusAsync(int id, ContractStatus newStatus)
     {
         var contract = await _repo.GetByIdAsync(id);
-        if (contract == null) return;
+        if (contract == null)
+            return ValidationResult.Failure("Contract not found.");
 
         contract.Status = newStatus;
 
-        // -> Re-hydrate State to reflect the new status immediately
         contract.State = ContractStateFactory.Create(contract.Status);
 
         await _repo.UpdateAsync(contract);
+        return ValidationResult.Success();
     }
 
+    // Deletes a contract and its attached PDF file if it exists by Pk
     public async Task DeleteAsync(int id)
     {
         var contract = await _repo.GetByIdAsync(id);
         if (contract == null) return;
 
-        // -> Clean up disk file before removing DB record
-        // -> Prevents orphaned files accumulating on the server
+        // Delete file on disk before removing DB record
         if (!string.IsNullOrEmpty(contract.StoredFileName))
             _fileStorage.Delete(contract.StoredFileName);
 
         await _repo.DeleteAsync(id);
     }
 
-    public async Task<List<Contract>> SearchAsync(
-        ContractStatus? status, DateTime? from, DateTime? to)
+    // LINQ filter -> any combination of status, start date, end date
+    public async Task<List<Contract>> SearchAsync(ContractStatus? status, DateTime? from, DateTime? to)
     {
         var contracts = await _repo.GetByStatusAndDateRangeAsync(status, from, to);
 
-        // -> Hydrate State on search results too — views may check CanCreateServiceRequest()
         foreach (var c in contracts)
             c.State = ContractStateFactory.Create(c.Status);
 
         return contracts;
+    }
+
+    // Helper method to validate that "from" date is not later than "to" date for search filters
+    public ValidationResult ValidateSearchRange(DateTime? from, DateTime? to)
+    {
+        if (from.HasValue && to.HasValue && from.Value > to.Value)
+            return ValidationResult.Failure("From date cannot be later than To date.");
+
+        return ValidationResult.Success();
+    }
+
+    // Private helper to ensure start date is before end date for contract creation/updating
+    private static ValidationResult EnsureValidDateRange(DateTime startDate, DateTime endDate)
+    {
+        if (endDate < startDate)
+            return ValidationResult.Failure("End date must be on or after the Start date.");
+
+        return ValidationResult.Success();
     }
 }

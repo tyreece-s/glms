@@ -1,3 +1,4 @@
+@using GLMS.Web.Models.Enums
 @model List<GLMS.Web.Models.Contract>
 
 @{
@@ -38,13 +39,24 @@ else
                     <td>@c.Name</td>
                     <td>@(c.Client?.Name ?? $"Client #{c.ClientId}")</td>
                     <td>
-                        @* Badge colour reflects contract status *@
-                        <span class="badge @(c.Status.ToString() == "Active" ? "bg-success" :
-                                                                                                       c.Status.ToString() == "Expired" ? "bg-danger" :
-                                                                                                       c.Status.ToString() == "OnHold" ? "bg-warning text-dark" :
-                                                                                                       "bg-secondary")">
-                            @c.Status
-                        </span>
+                        <form asp-action="UpdateStatus" asp-route-id="@c.Id" method="post"
+                              class="d-flex align-items-center gap-1">
+                            @Html.AntiForgeryToken()
+                            <select name="status" class="form-select form-select-sm" style="width:auto;"
+                                    onchange="this.form.submit()">
+                                @foreach (var s in Enum.GetValues<ContractStatus>())
+                                {
+                                    if (s == c.Status)
+                                    {
+                                        <option value="@s" selected>@s</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@s">@s</option>
+                                    }
+                                }
+                            </select>
+                        </form>
                     </td>
                     <td>@c.ServiceLevel</td>
                     <td>@c.StartDate.ToString("dd MMM yyyy")</td>

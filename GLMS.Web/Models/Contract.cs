@@ -5,13 +5,16 @@ using GLMS.Web.Patterns.State;
 
 namespace GLMS.Web.Models;
 
-// Represents the Contract Entity
+/* 
+Contract Entity:
+-> Represents a contract between TechMove and a client
+-> Minimal data annotations, view model does the heavy lifting for validation and formatting (roji, 2023a)
+*/
 
 public class Contract
 {
     public int Id { get; set; }
 
-    [Required, MaxLength(150)]
     public string Name { get; set; } = string.Empty;
 
     // Foreign key —> links this contract to its parent client (AndriySvyryd, 2022)
@@ -20,7 +23,7 @@ public class Contract
 
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
-    public ServiceLevel ServiceLevel { get; set; } = ServiceLevel.Standard;
+    public ServiceLevel ServiceLevel { get; set; } = ServiceLevel.Standard; // default to Standard for new contracts
     public ContractStatus Status { get; set; } = ContractStatus.Draft; // default to Draft for new contracts
 
     [MaxLength(255)]
@@ -29,17 +32,12 @@ public class Contract
     [MaxLength(255)]
     public string? OriginalFileName { get; set; } // original filename —> restored on download
 
-    // Nav property -> one Contract can have many ServiceRequests (1-to-many)
+    // Navigation property -> tells EF Core that one contract can have many service requests (SamMonoRT, 2023)
     public ICollection<ServiceRequest> ServiceRequests { get; set; } = [];
 
-    // [NotMapped] tells EF Core to ignore this property completely (Microsoft, 2023)
-    // -> this is a runtime-only object used by ContractStateFactory after loading from DB.
-    // -> storing it in the DB means storing C# object references i.e. not logical
+    // [NotMapped] tells EF Core to ignore this property completely (SamMonoRT, 2023)
+    // -> this is a runtime-only object used by ContractStateFactory after loading from DB (tdykstra, 2025a) (Softinbit, 2023)
+    // -> storing it in the DB means storing C# object references i.e. not logical (Softinbit, 2023)
     [NotMapped]
-    public IContractState? State { get; set; }
+    public IContractState? State { get; set; } // e.g. used by CoR pattern to determine allowed service request actions based on Status (Refactoring Guru, n.d.)
 }
-
-
-// References:
-// - AndriySvyryd (2022). Keys - EF Core. [online] learn.microsoft.com. Available at: https://learn.microsoft.com/en-us/ef/core/modeling/keys?tabs=data-annotations [Accessed 17 Apr. 2026].
-// - Microsoft (2023). Relationship navigations - EF Core. [online] Microsoft.com. Available at: https://learn.microsoft.com/en-us/ef/core/modeling/relationships/navigations [Accessed 17 Apr. 2026].

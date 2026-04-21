@@ -1,36 +1,41 @@
 using GLMS.Web.Models;
 using GLMS.Web.Models.Enums;
+using GLMS.Web.DTOs;
 
 namespace GLMS.Web.Services;
 
-// IContractService.cs
-// Service interface for all contract operations
-// -> Contracts have real workflow rules — this is not a thin wrapper
-// -> Any contract returned from here has its State property hydrated, 
-//    -> meaning its state property is set to a concrete IContractState object via ContractStateFactory
-// -> Controllers and anything needing contract status depend on this abstraction
+/* 
+Service Interface for Contract:
+-> Defines the business logic layer for Contract operations (tdykstra, 2024a).
+-> Any Contract returned here has its State property set via ContractStateFactory (Emre Berk Göğer, 2025)
+*/
 
 public interface IContractService
 {
+    // Returns all contracts
     Task<List<Contract>> GetAllAsync();
 
-    // -> Returns contract with State property set via ContractStateFactory
+    // Returns a single contract by Pk
     Task<Contract?> GetByIdAsync(int id);
 
-    // -> Eager loads Client navigation property for display purposes
+    // Returns a single contract by Pk with its related Client
     Task<Contract?> GetByIdWithClientAsync(int id);
 
-    // -> Creates contract and optionally saves an attached PDF file
-    Task AddAsync(Contract contract, IFormFile? file = null);
+    // Adds a new contract and optionally saves an attached PDF file
+    Task<ValidationResult> AddAsync(Contract contract, IFormFile? file = null);
 
-    Task UpdateAsync(Contract contract, IFormFile? file = null);
+    // Updates an existing contract and optionally replaces its attached PDF file if not uploaded already
+    Task<ValidationResult> UpdateAsync(Contract contract, IFormFile? file = null);
 
-    // -> Transitions contract to a new status and persists
-    Task UpdateStatusAsync(int id, ContractStatus newStatus);
+    // Updates only the status of a contract
+    Task<ValidationResult> UpdateStatusAsync(int id, ContractStatus newStatus);
 
-    // -> Deletes contract and removes its PDF from disk if one exists
+    // Deletes a contract and its attached PDF file if it exists by Pk
     Task DeleteAsync(int id);
 
-    // -> LINQ filter: any combination of status, start date, end date
+    // LINQ filter > any combination of status, start date, end date
     Task<List<Contract>> SearchAsync(ContractStatus? status, DateTime? from, DateTime? to);
+
+    // Validates that "from" date is before the "to" date for search filters
+    ValidationResult ValidateSearchRange(DateTime? from, DateTime? to);
 }
