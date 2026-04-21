@@ -50,6 +50,7 @@ else
                     <td>@sr.CreatedAt.ToString("dd MMM yyyy")</td>
                     <td>
                         <a asp-action="Details" asp-route-id="@sr.Id" class="btn btn-sm btn-info">Details</a>
+                        <a asp-action="Edit" asp-route-id="@sr.Id" class="btn btn-sm btn-warning">Edit</a>
                         <a asp-action="Delete" asp-route-id="@sr.Id" class="btn btn-sm btn-danger">Delete</a>
                     </td>
                 </tr>

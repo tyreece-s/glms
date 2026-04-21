@@ -3,30 +3,30 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GLMS.Web.ViewModels;
 
-// CreateServiceRequestViewModel.cs
-// -> Carries form fields for creating a service request + dropdown options
-// -> Wraps ServiceRequestDto fields — controller maps this into a dto before calling service
-// -> ContractOptions: only Active contracts — enforced by controller query, not service
-// -> CurrencyOptions: USD and EUR — matches registered strategies in Program.cs
+/*
+CreateServiceRequestViewModel:
+-> Carries form input data for the ServiceRequest Create form 
+   mapped to a ServiceRequestDto by the controller before calling the service layer.
+*/
 
 public class CreateServiceRequestViewModel
 {
-    [Required]
+    [Required(ErrorMessage = "Please select a contract.")]
     public int ContractId { get; set; }
 
-    [Required, MaxLength(500)]
+    [Required(ErrorMessage = "Please enter a description.")]
+    [MaxLength(500, ErrorMessage = "Description cannot exceed 500 characters.")]
     public string Description { get; set; } = string.Empty;
 
-    [Required, Range(0.01, double.MaxValue, ErrorMessage = "Cost must be greater than zero.")]
+    [Required(ErrorMessage = "Please enter a cost amount.")]
     public decimal CostAmount { get; set; }
 
-    [Required]
+    [Required(ErrorMessage = "Please select a currency.")]
     public string Currency { get; set; } = "USD";
 
-    // Optional PDF attachment
     public IFormFile? AttachedFile { get; set; }
 
-    // Populated by controller before render — never posted back
+    // Dropdown options populated by controller before rendering form
     public List<SelectListItem> ContractOptions { get; set; } = [];
     public List<SelectListItem> CurrencyOptions { get; set; } = [];
 }

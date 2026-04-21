@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GLMS.Web.Controllers;
 
-// Clients Controller
-// -> Handles HTTP requests for Client actions
-// -> Receives a request, calls the service, returns the view (Oussama Belhadi, 2025)
+/* 
+Clients Controller
+-> Handles HTTP requests for Client actions
+-> Receives a request, calls the service, returns the view (Oussama Belhadi, 2025) 
+*/
 
 public class ClientsController(IClientService clients) : Controller
 {

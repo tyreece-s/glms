@@ -8,17 +8,20 @@ using GLMS.Web.Repositories;
 
 namespace GLMS.Web.Services;
 
-// ServiceRequestService.cs
-// The orchestrator — connects every pattern in the system
-// -> Owns the CoR validation chain — built dynamically from IEnumerable<IValidationHandler>
-//    — chain order defined by DI registration order in Program.cs
-//    — adding a new handler = new class + one DI line, nothing here changes
-// -> Resolves currency strategy at runtime via dictionary keyed by CurrencyCode
-//    — adding a new currency = new strategy class + one DI registration, nothing here changes
-// -> Fetches live exchange rate via IExchangeRateProvider
-// -> Converts cost to ZAR using selected strategy
-// -> Persists ServiceRequest only after all validation passes
-// -> ContractStateFactory called as static method — no injection needed
+/*
+ServiceRequest Service:
+-> The orchestratration point where every pattern in the system meets.
+-> Receives IEnumerable<IValidationHandler> and IEnumerable<ICurrencyConversionStrategy> via DI.
+   Program.cs is the only file that knows which handlers and strategies exist — nothing is named here (gewarren, 2026a)
+-> CoR chain built dynamically from the handler list in BuildChain() — chain order matches DI registration order (Djokic, 2024).
+-> Strategy resolved at runtime via dictionary keyed on CurrencyCode — O(1) lookup, no switch statement (Refactoring Guru, 2014a).
+   Adding a new currency = one new strategy class + one DI line, nothing here changes (Refactoring Guru, n.d.).
+-> ContractStatusHandler calls IContractState.CanCreateServiceRequest() — CoR delegates
+   the status decision to the State Pattern (Khan, 2023)
+-> Exchange rate fetched via IExchangeRateProvider — CachedExchangeRateProvider handles caching and stale
+   fallback transparently before this service sees the result (Barbieri, 2024)
+*/
+
 public class ServiceRequestService(
     IServiceRequestRepository serviceRequestRepo,
     IContractRepository contractRepo,
@@ -31,58 +34,53 @@ public class ServiceRequestService(
     private readonly IServiceRequestRepository _serviceRequestRepo = serviceRequestRepo;
     private readonly IContractRepository _contractRepo = contractRepo;
     private readonly IExchangeRateProvider _rateProvider = rateProvider;
-    private readonly ILogger<ServiceRequestService> _logger = logger;
+    private readonly ILogger<ServiceRequestService> _logger = logger; // for logging exchange rate fetches and errors (gewarren, 2026b)
     private readonly IFileStorageService _fileStorage = fileStorage;
 
-    // Dictionary keyed by CurrencyCode — resolved once at construction time
-    // -> "USD" -> UsdToZarStrategy, "EUR" -> EurToZarStrategy
-    // -> Adding GBP later = new class + one DI line, dictionary auto-picks it up
+    // Create a dictionary of strategies for O(1) lookup by currency code
     private readonly Dictionary<string, ICurrencyConversionStrategy> _strategies =
         strategies.ToDictionary(s => s.CurrencyCode);
 
-    // Handlers stored as list — chain built per CreateAsync call via BuildChain()
-    // -> Order matches DI registration order in Program.cs
-    // -> ContractStatusHandler -> FileTypeHandler -> CostValidationHandler
+    // Handlers stored as list —> chain built per CreateAsync call via BuildChain()
     private readonly List<IValidationHandler> _handlers = [.. handlers];
 
+    // Get all Service Requests
     public Task<List<ServiceRequest>> GetAllAsync()
     => _serviceRequestRepo.GetAllAsync();
 
+    // Return all service requests linked to a specific contract
     public Task<List<ServiceRequest>> GetByContractIdAsync(int contractId)
         => _serviceRequestRepo.GetByContractIdAsync(contractId);
 
+    // Get a single Service Request by Pk
     public Task<ServiceRequest?> GetByIdAsync(int id)
         => _serviceRequestRepo.GetByIdAsync(id);
 
+    // Creates a new service request from the provided DTO
     public async Task<ValidationResult> CreateAsync(ServiceRequestDto dto)
     {
-        // Step 1: Load contract
+        // 1 -> Load contract
         var contract = await _contractRepo.GetByIdAsync(dto.ContractId);
 
-        // Step 2: Hydrate State via static factory call — [NotMapped] so EF never sets it
-        if (contract != null)
-            contract.State = ContractStateFactory.Create(contract.Status);
+        // 2 -> Restore State via static factory
+        contract?.State = ContractStateFactory.Create(contract.Status);
 
-        // Step 3: Build ValidationContext
+        // 3 -> Build a ValidationContext
         var context = new ValidationContext
         {
             Request = dto,
             Contract = contract
         };
 
-        // Step 4: Build and run CoR chain
-        // -> ContractStatusHandler calls contract.State.CanCreateServiceRequest()
-        //    — cross-pattern wiring: CoR -> State
+        // 4 -> Build and run CoR chain
         var head = BuildChain();
         var validationResult = head.Handle(context);
 
-        // Step 5: Short-circuit if any handler rejected
+        // 5 -> If validation fails, return with error message
         if (!validationResult.IsValid)
             return validationResult;
 
-        // Step 6: Resolve strategy from dictionary — O(1) lookup by currency code
-        // -> No switch statement, no hardcoded cases
-        // -> Unknown currency returns a clean validation error, not an exception
+        // 6 -> Select strategy based on currency code in DTO
         if (!_strategies.TryGetValue(dto.Currency.ToUpper(), out var strategy))
             return new ValidationResult
             {
@@ -90,10 +88,8 @@ public class ServiceRequestService(
                 ErrorMessage = $"Unsupported currency: {dto.Currency}. Supported: {string.Join(", ", _strategies.Keys)}."
             };
 
-        // Step 7: Fetch live rate
-        // -> CachedExchangeRateProvider handles retries and stale fallback internally
-        // -> This catch only fires if both the API and cache are unavailable (e.g. cold start + outage)
-        // -> Translates infrastructure failure into a clean ValidationResult for the controller
+        // 7 -> Fetch live rate
+        // -> This catch only happens if both the API and cache are unavailable
         decimal rate;
         try
         {
@@ -109,21 +105,31 @@ public class ServiceRequestService(
             };
         }
 
-        // Step 8: Convert to ZAR using selected strategy
+        // 8 -> Convert to ZAR using strategy
         var costZar = strategy.Convert(dto.CostAmount, rate);
 
-        // Save file to disk if one was attached and passed CoR validation
+        // Optional file handling 
+        // —> if a file was uploaded, saves it and stores the filenames
+        // if not, leaves null
         string? storedFileName = null;
         string? originalFileName = null;
 
+        // try save it if provided
         if (dto.AttachedFile is not null)
         {
-            var fileResult = await _fileStorage.SaveAsync(dto.AttachedFile);
-            storedFileName = fileResult.StoredFileName;
-            originalFileName = fileResult.OriginalFileName;
+            try
+            {
+                var fileResult = await _fileStorage.SaveAsync(dto.AttachedFile);
+                storedFileName = fileResult.StoredFileName;
+                originalFileName = fileResult.OriginalFileName;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ValidationResult.Failure(ex.Message);
+            }
         }
 
-        // Step 9: Build entity and persist
+        // 9 ->  Build entity and save
         var serviceRequest = new ServiceRequest
         {
             ContractId = dto.ContractId,
@@ -138,32 +144,45 @@ public class ServiceRequestService(
             OriginalFileName = originalFileName
         };
 
-        await _serviceRequestRepo.AddAsync(serviceRequest);
+        await _serviceRequestRepo.AddAsync(serviceRequest); // save to DB
 
         _logger.LogInformation(
             "ServiceRequest created for Contract {ContractId}: {Amount} {Currency} = {Zar} ZAR",
-            dto.ContractId, dto.CostAmount, dto.Currency, costZar);
+            dto.ContractId, dto.CostAmount, dto.Currency, costZar); // log for debugging
 
-        // Step 10: Return success
+        // 10 -> Return success
         return new ValidationResult { IsValid = true };
     }
 
-    public async Task UpdateAsync(ServiceRequest serviceRequest, IFormFile? newFile)
+    // Updates an existing service request with new values and an optional new file upload if one was not uploaded
+    public async Task<ValidationResult> UpdateAsync(int id, string description, ServiceRequestStatus status, IFormFile? newFile)
     {
-        if (newFile is not null)
-        {
-            // Delete old file from disk if one exists
-            if (serviceRequest.StoredFileName is not null)
-                _fileStorage.Delete(serviceRequest.StoredFileName);
+        var existing = await _serviceRequestRepo.GetByIdAsync(id);
+        if (existing is null)
+            return ValidationResult.Failure("Service request not found.");
 
-            var fileResult = await _fileStorage.SaveAsync(newFile);
-            serviceRequest.StoredFileName = fileResult.StoredFileName;
-            serviceRequest.OriginalFileName = fileResult.OriginalFileName;
+        existing.Description = description;
+        existing.Status = status;
+
+        if (newFile is not null && string.IsNullOrEmpty(existing.StoredFileName))
+        {
+            try
+            {
+                var fileResult = await _fileStorage.SaveAsync(newFile);
+                existing.StoredFileName = fileResult.StoredFileName;
+                existing.OriginalFileName = fileResult.OriginalFileName;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ValidationResult.Failure(ex.Message);
+            }
         }
 
-        await _serviceRequestRepo.UpdateAsync(serviceRequest);
+        await _serviceRequestRepo.UpdateAsync(existing);
+        return ValidationResult.Success();
     }
 
+    // Deletes a service request by Pk and removes its attached file if it exists
     public async Task DeleteAsync(int id)
     {
         var serviceRequest = await _serviceRequestRepo.GetByIdAsync(id);
@@ -176,8 +195,8 @@ public class ServiceRequestService(
 
     // Builds the CoR chain dynamically from registered handlers
     // -> Links each handler to the next via SetNext()
-    // -> Returns the head — first handler in the list
-    // -> Order determined by DI registration order in Program.cs
+    // -> Returns the head i.e. first handler in the list
+    // -> Order determined by DI registration order in Program.cs (Djokic, 2024)
     private IValidationHandler BuildChain()
     {
         for (int i = 0; i < _handlers.Count - 1; i++)

@@ -1,15 +1,13 @@
 namespace GLMS.Web.Patterns.Strategy;
 
-// Concrete Strategy — converts a USD amount to ZAR.
-// -> Implements ICurrencyConversionStrategy.
-// -> CurrencyCode property allows ServiceRequestService to resolve this strategy
-//    from a dictionary keyed by currency code —> no hardcoded switch needed.
-// -> The rate is fetched separately by IExchangeRateProvider and passed in.
-// -> This class is only responsible for the math — it never fetches rates itself.
-// -> Registered as AddScoped<ICurrencyConversionStrategy, UsdToZarStrategy>() in Program.cs.
+/*
+UsdToZarStrategy:
+-> Concrete Strategy that converts a USD amount to ZAR (Refactoring Guru, 2014a).
+-> CurrencyCode "USD" is the dictionary key ServiceRequestService uses to resolve this strategy at runtime.
+*/
+
 public class UsdToZarStrategy : ICurrencyConversionStrategy
 {
-    // Key used by the strategy dictionary in ServiceRequestService
     public string CurrencyCode => "USD";
 
     // Multiplies the USD amount by the USD-to-ZAR exchange rate.

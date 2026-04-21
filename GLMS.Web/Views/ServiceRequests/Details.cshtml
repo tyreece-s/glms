@@ -26,9 +26,10 @@
 
     <dt class="col-sm-3">Status</dt>
     <dd class="col-sm-9">
-        <span class="badge @(Model.Status.ToString() == " Pending" ? "bg-warning text-dark" :
-                                                                Model.Status.ToString() == "InProgress" ? "bg-info text-dark" : Model.Status.ToString() == "Completed"
-                                                                ? "bg-success" : "bg-secondary" )">
+        <span class="badge @(Model.Status.ToString() == "Pending" ? "bg-warning text-dark" :
+                                                       Model.Status.ToString() == "InProgress" ? "bg-info text-dark" :
+                                                       Model.Status.ToString() == "Completed" ? "bg-success" :
+                                                       "bg-secondary")">
             @Model.Status
         </span>
     </dd>
@@ -57,4 +58,5 @@
     }
 </dl>
 
-<a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger mt-2">Delete</a>
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning mt-2">Edit</a>
+<a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger mt-2 ms-2">Delete</a>

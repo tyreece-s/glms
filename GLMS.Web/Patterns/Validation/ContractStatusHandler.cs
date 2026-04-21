@@ -2,15 +2,20 @@ using GLMS.Web.DTOs;
 
 namespace GLMS.Web.Patterns.Validation;
 
-// First handler in the CoR chain. Guards all downstream handlers.
-// -> Checks contract exists, state is resolved, and state permits service request creation
-// -> Cross-pattern wiring: calls IContractState.CanCreateServiceRequest() (State Pattern)
-// -> Short-circuits the chain on any failure — file and cost handlers never run if this fails
+/*
+ContractStatusHandler:
+-> First handler in the CoR chain — guards next handlers (Refactoring Guru, n.d.).
+-> Uses the State Pattern to delegate the status decision to IContractState.CanCreateServiceRequest()
+   rather than checking the enum directly (Khan, 2023).
+-> Ends here with a failure if the Contract is null, State is unresolved, or status does not permit creation (Oussama Belhadi, 2025).
+-> If all checks pass, forwards to the next handler via base.Handle(context) (Oussama Belhadi, 2025).
+*/
+
 public class ContractStatusHandler : BaseValidationHandler
 {
     public override ValidationResult Handle(ValidationContext context)
     {
-        // Guard: contract must have been loaded by the service layer
+        // 1 -> contract must have been loaded by the service layer
         if (context.Contract is null)
             return new ValidationResult
             {
@@ -18,7 +23,7 @@ public class ContractStatusHandler : BaseValidationHandler
                 ErrorMessage = "Contract not found."
             };
 
-        // Guard: state must have been resolved via ContractStateFactory before chain runs
+        // 2 -> state must have been established via ContractStateFactory before chain runs
         if (context.Contract.State is null)
             return new ValidationResult
             {
@@ -26,8 +31,7 @@ public class ContractStatusHandler : BaseValidationHandler
                 ErrorMessage = "Contract state could not be resolved."
             };
 
-        // Core business rule: delegate the decision to the State Pattern
-        // -> ActiveState returns true, all others return false
+        // 3 -> delegate the decision to the State Pattern - Active state returns true, others return false
         if (!context.Contract.State.CanCreateServiceRequest())
             return new ValidationResult
             {

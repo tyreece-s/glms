@@ -7,11 +7,12 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GLMS.Web.Controllers;
 
-// ServiceRequestsController.cs
-// -> Handles all HTTP routing for /ServiceRequests
-// -> Create POST: maps ViewModel -> ServiceRequestDto -> calls full CoR + Strategy pipeline
-// -> ValidationResult from CreateAsync drives success redirect vs error re-render
-// -> No Edit action — service requests are immutable after creation (audit trail)
+/*
+ServiceRequestsController:
+-> Handles HTTP requests for Service Request actions
+-> Uses ContractService to populate dropdowns
+-> Uses FileStorageService to serve file downloads
+*/
 
 public class ServiceRequestsController(
     IServiceRequestService serviceRequests,
@@ -19,11 +20,10 @@ public class ServiceRequestsController(
     IFileStorageService fileStorage) : Controller
 {
     private readonly IServiceRequestService _serviceRequests = serviceRequests;
-    private readonly IContractService _contracts = contracts;
-    private readonly IFileStorageService _fileStorage = fileStorage;
+    private readonly IContractService _contracts = contracts; // injected to populate Contract dropdown on Create form (Oussama Belhadi, 2025)
+    private readonly IFileStorageService _fileStorage = fileStorage; // injected to build file responses for Download action (Oussama Belhadi, 2025)
 
     // GET /ServiceRequests
-    // -> Shows all service requests across all contracts
     public async Task<IActionResult> Index()
     {
         var requests = await _serviceRequests.GetAllAsync();
@@ -39,8 +39,6 @@ public class ServiceRequestsController(
     }
 
     // GET /ServiceRequests/Download/5
-    // -> Reads file from disk using stored UUID filename
-    // -> Returns it to the browser under the original filename
     public async Task<IActionResult> Download(int id)
     {
         var request = await _serviceRequests.GetByIdAsync(id);
@@ -56,7 +54,6 @@ public class ServiceRequestsController(
     }
 
     // GET /ServiceRequests/Create?contractId=5
-    // -> contractId optional — pre-selects the contract in the dropdown if provided
     public async Task<IActionResult> Create(int? contractId)
     {
         var vm = new CreateServiceRequestViewModel();
@@ -64,30 +61,23 @@ public class ServiceRequestsController(
         if (contractId.HasValue)
             vm.ContractId = contractId.Value;
 
-        await PopulateDropdowns(vm);
+        await PopulateCreateDropdowns(vm);
         return View(vm);
     }
 
     // POST /ServiceRequests/Create
-    // -> Maps ViewModel to ServiceRequestDto
-    // -> Calls CreateAsync which runs: CoR validation -> strategy selection -> rate fetch -> ZAR conversion -> persist
-    // -> ValidationResult.IsValid false: re-render form with error message
-    // -> ValidationResult.IsValid true: redirect to Index
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateServiceRequestViewModel vm)
     {
-        // Remove file from ModelState — attachment is optional
         ModelState.Remove(nameof(vm.AttachedFile));
 
         if (!ModelState.IsValid)
         {
-            await PopulateDropdowns(vm);
+            await PopulateCreateDropdowns(vm);
             return View(vm);
         }
 
-        // Map ViewModel -> DTO before passing to service layer
-        // -> Service never receives a ViewModel — keeps service layer decoupled from UI
         var dto = new ServiceRequestDto
         {
             ContractId = vm.ContractId,
@@ -101,9 +91,84 @@ public class ServiceRequestsController(
 
         if (!result.IsValid)
         {
-            // -> Surface the CoR chain error message directly in the form
-            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Validation failed.");
-            await PopulateDropdowns(vm);
+            ModelState.AddModelError(string.Empty, result.ErrorMessage);
+            await PopulateCreateDropdowns(vm);
+            return View(vm);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // GET /ServiceRequests/Edit/5
+    public async Task<IActionResult> Edit(int id)
+    {
+        var sr = await _serviceRequests.GetByIdAsync(id);
+        if (sr is null) return NotFound();
+
+        var vm = new EditServiceRequestViewModel
+        {
+            Id = sr.Id,
+            ContractId = sr.ContractId,
+            Description = sr.Description,
+            Status = sr.Status,
+            ContractName = sr.Contract?.Name ?? $"Contract #{sr.ContractId}",
+            CostOriginal = sr.CostOriginal,
+            OriginalCurrency = sr.OriginalCurrency,
+            CostZar = sr.CostZar,
+            ExchangeRate = sr.ExchangeRate,
+            StoredFileName = sr.StoredFileName,
+            OriginalFileName = sr.OriginalFileName
+        };
+
+        PopulateEditDropdowns(vm);
+        return View(vm);
+    }
+
+    // POST /ServiceRequests/Edit/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, EditServiceRequestViewModel vm)
+    {
+        if (id != vm.Id) return BadRequest();
+
+        ModelState.Remove(nameof(vm.AttachedFile));
+
+        if (!ModelState.IsValid)
+        {
+            var current = await _serviceRequests.GetByIdAsync(id);
+            if (current != null)
+            {
+                vm.ContractName = current.Contract?.Name ?? $"Contract #{current.ContractId}";
+                vm.CostOriginal = current.CostOriginal;
+                vm.OriginalCurrency = current.OriginalCurrency;
+                vm.CostZar = current.CostZar;
+                vm.ExchangeRate = current.ExchangeRate;
+                vm.StoredFileName = current.StoredFileName;
+                vm.OriginalFileName = current.OriginalFileName;
+            }
+
+            PopulateEditDropdowns(vm);
+            return View(vm);
+        }
+
+        var existing = await _serviceRequests.GetByIdAsync(id);
+        if (existing is null) return NotFound();
+
+        var result = await _serviceRequests.UpdateAsync(id, vm.Description, vm.Status, vm.AttachedFile);
+
+        if (!result.IsValid)
+        {
+            ModelState.AddModelError(string.Empty, result.ErrorMessage);
+
+            vm.ContractName = existing.Contract?.Name ?? $"Contract #{existing.ContractId}";
+            vm.CostOriginal = existing.CostOriginal;
+            vm.OriginalCurrency = existing.OriginalCurrency;
+            vm.CostZar = existing.CostZar;
+            vm.ExchangeRate = existing.ExchangeRate;
+            vm.StoredFileName = existing.StoredFileName;
+            vm.OriginalFileName = existing.OriginalFileName;
+
+            PopulateEditDropdowns(vm);
             return View(vm);
         }
 
@@ -127,11 +192,10 @@ public class ServiceRequestsController(
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task PopulateDropdowns(CreateServiceRequestViewModel vm)
+    private async Task PopulateCreateDropdowns(CreateServiceRequestViewModel vm)
     {
         var allContracts = await _contracts.GetAllAsync();
 
-        // -> Show all contracts with status label so the CoR rejection can be triggered in testing
         vm.ContractOptions = allContracts
             .Select(c => new SelectListItem($"{c.Name} ({c.Status})", c.Id.ToString()))
             .ToList();
@@ -139,7 +203,14 @@ public class ServiceRequestsController(
         vm.CurrencyOptions =
         [
             new SelectListItem("USD — US Dollar", "USD"),
-        new SelectListItem("EUR — Euro",      "EUR")
+            new SelectListItem("EUR — Euro",      "EUR")
         ];
+    }
+
+    private static void PopulateEditDropdowns(EditServiceRequestViewModel vm)
+    {
+        vm.StatusOptions = Enum.GetValues<ServiceRequestStatus>()
+            .Select(s => new SelectListItem(s.ToString(), s.ToString()))
+            .ToList();
     }
 }
