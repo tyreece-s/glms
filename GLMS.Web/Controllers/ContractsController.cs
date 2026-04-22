@@ -175,7 +175,17 @@ public class ContractsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        await _contracts.DeleteAsync(id);
+        var result = await _contracts.DeleteAsync(id);
+        if (!result.IsValid)
+        {
+            ModelState.AddModelError(string.Empty, result.ErrorMessage);
+
+            // Delete view binds against a Contract with its Client included
+            var contract = await _contracts.GetByIdWithClientAsync(id);
+            if (contract is null) return NotFound();
+            return View(contract);
+        }
+
         return RedirectToAction(nameof(Index));
     }
 

@@ -20,6 +20,10 @@ public interface IClientRepository
     // Returns a single client by primary key
     Task<Client?> GetByIdAsync(int id);
 
+    // Returns a single client with its Contracts eager-loaded
+    // -> Used by the delete-guard rule: a client with any contract may not be deleted
+    Task<Client?> GetByIdWithContractsAsync(int id);
+
     // Adds a new client to the database
     Task AddAsync(Client client);
 

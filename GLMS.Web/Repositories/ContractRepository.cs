@@ -38,6 +38,15 @@ public class ContractRepository(GlmsDbContext db) : IContractRepository
             .FirstOrDefaultAsync(c => c.Id == id);
     }
 
+    // Fetches a single contract by Pk with its ServiceRequests eager-loaded
+    // -> Service layer uses .ServiceRequests.Any() to enforce the delete-guard rule
+    public async Task<Contract?> GetByIdWithServiceRequestsAsync(int id)
+    {
+        return await _db.Contracts
+            .Include(c => c.ServiceRequests)
+            .FirstOrDefaultAsync(c => c.Id == id);
+    }
+
     // LINQ filter:
     // -> dynamically builds the query based on which parameters have values
     // -> filters by status and/or start/end date range.

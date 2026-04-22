@@ -1,3 +1,4 @@
+using GLMS.Web.DTOs;
 using GLMS.Web.Models;
 
 namespace GLMS.Web.Services;
@@ -17,5 +18,7 @@ public interface IClientService
     Task<Client?> GetByIdAsync(int id);
     Task AddAsync(Client client);
     Task UpdateAsync(Client client);
-    Task DeleteAsync(int id);
+
+    // Deletes a client only when they have zero contracts.
+    Task<ValidationResult> DeleteAsync(int id);
 }

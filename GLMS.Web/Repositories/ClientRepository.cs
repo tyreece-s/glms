@@ -31,6 +31,15 @@ public class ClientRepository(GlmsDbContext db) : IClientRepository
         return await _db.Clients.FindAsync(id);
     }
 
+    // Fetch a single client with its Contracts eager-loaded
+    // -> Service layer uses .Contracts.Any() to enforce the delete-guard rule
+    public async Task<Client?> GetByIdWithContractsAsync(int id)
+    {
+        return await _db.Clients
+            .Include(c => c.Contracts)
+            .FirstOrDefaultAsync(c => c.Id == id);
+    }
+
     // Add a new client
     public async Task AddAsync(Client client)
     {

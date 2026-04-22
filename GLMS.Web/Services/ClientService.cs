@@ -1,3 +1,4 @@
+using GLMS.Web.DTOs;
 using GLMS.Web.Models;
 using GLMS.Web.Repositories;
 
@@ -23,5 +24,18 @@ public class ClientService(IClientRepository repo) : IClientService
 
     public Task UpdateAsync(Client client) => _repo.UpdateAsync(client);
 
-    public Task DeleteAsync(int id) => _repo.DeleteAsync(id);
+    // Cannot delete a client if they have any contracts. ValidationResult returned to controller to render failure on Delete view.
+    public async Task<ValidationResult> DeleteAsync(int id)
+    {
+        var client = await _repo.GetByIdWithContractsAsync(id);
+        if (client is null)
+            return ValidationResult.Failure("Client not found.");
+
+        if (client.Contracts.Any())
+            return ValidationResult.Failure(
+                $"Cannot delete client — they have {client.Contracts.Count} contract(s). Delete those first.");
+
+        await _repo.DeleteAsync(id);
+        return ValidationResult.Success();
+    }
 }

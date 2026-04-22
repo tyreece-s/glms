@@ -131,17 +131,23 @@ public class ContractService(IContractRepository repo, IFileStorageService fileS
         return ValidationResult.Success();
     }
 
-    // Deletes a contract and its attached PDF file if it exists by Pk
-    public async Task DeleteAsync(int id)
+    // Deletes a contract only when it has zero service requests. Cascades to the attached PDF on disk.
+    public async Task<ValidationResult> DeleteAsync(int id)
     {
-        var contract = await _repo.GetByIdAsync(id);
-        if (contract == null) return;
+        var contract = await _repo.GetByIdWithServiceRequestsAsync(id);
+        if (contract is null)
+            return ValidationResult.Failure("Contract not found.");
+
+        if (contract.ServiceRequests.Any())
+            return ValidationResult.Failure(
+                $"Cannot delete contract — it has {contract.ServiceRequests.Count} service request(s). Delete those first.");
 
         // Delete file on disk before removing DB record
         if (!string.IsNullOrEmpty(contract.StoredFileName))
             _fileStorage.Delete(contract.StoredFileName);
 
         await _repo.DeleteAsync(id);
+        return ValidationResult.Success();
     }
 
     // LINQ filter -> any combination of status, start date, end date

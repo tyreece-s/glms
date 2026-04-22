@@ -188,7 +188,16 @@ public class ServiceRequestsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        await _serviceRequests.DeleteAsync(id);
+        var result = await _serviceRequests.DeleteAsync(id);
+        if (!result.IsValid)
+        {
+            ModelState.AddModelError(string.Empty, result.ErrorMessage);
+
+            var request = await _serviceRequests.GetByIdAsync(id);
+            if (request is null) return NotFound();
+            return View(request);
+        }
+
         return RedirectToAction(nameof(Index));
     }
 

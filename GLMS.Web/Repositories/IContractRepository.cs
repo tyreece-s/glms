@@ -19,6 +19,10 @@ public interface IContractRepository
     // Returns a contract with its related Client
     Task<Contract?> GetByIdWithClientAsync(int id);
 
+    // Returns a contract with its ServiceRequests eager-loaded
+    // -> Used by the delete-guard rule: a contract with any service request may not be deleted
+    Task<Contract?> GetByIdWithServiceRequestsAsync(int id);
+
     // LINQ filter for filtering by Status and/or Start/End date range
     // -> params optional, any combination of these filters allowed
     Task<List<Contract>> GetByStatusAndDateRangeAsync(ContractStatus? status, DateTime? from, DateTime? to);

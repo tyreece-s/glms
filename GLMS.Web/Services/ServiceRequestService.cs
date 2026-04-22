@@ -182,15 +182,22 @@ public class ServiceRequestService(
         return ValidationResult.Success();
     }
 
-    // Deletes a service request by Pk and removes its attached file if it exists
-    public async Task DeleteAsync(int id)
+    // Deletes a service request only when its Status is Pending. Cascades to the attached file on disk.
+    public async Task<ValidationResult> DeleteAsync(int id)
     {
         var serviceRequest = await _serviceRequestRepo.GetByIdAsync(id);
+        if (serviceRequest is null)
+            return ValidationResult.Failure("Service request not found.");
 
-        if (serviceRequest?.StoredFileName is not null)
+        if (serviceRequest.Status != ServiceRequestStatus.Pending)
+            return ValidationResult.Failure(
+                $"Cannot delete service request — status is {serviceRequest.Status}. Only Pending requests can be deleted.");
+
+        if (serviceRequest.StoredFileName is not null)
             _fileStorage.Delete(serviceRequest.StoredFileName);
 
         await _serviceRequestRepo.DeleteAsync(id);
+        return ValidationResult.Success();
     }
 
     // Builds the CoR chain dynamically from registered handlers

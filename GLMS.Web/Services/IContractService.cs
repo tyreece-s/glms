@@ -30,8 +30,8 @@ public interface IContractService
     // Updates only the status of a contract
     Task<ValidationResult> UpdateStatusAsync(int id, ContractStatus newStatus);
 
-    // Deletes a contract and its attached PDF file if it exists by Pk
-    Task DeleteAsync(int id);
+    // Deletes a contract only when it has zero service requests. Cascades to the attached PDF on disk.
+    Task<ValidationResult> DeleteAsync(int id);
 
     // LINQ filter > any combination of status, start date, end date
     Task<List<Contract>> SearchAsync(ContractStatus? status, DateTime? from, DateTime? to);

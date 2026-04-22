@@ -13,38 +13,42 @@ using Moq;
 
 namespace GLMS.Tests.Services;
 
-// ServiceRequestServiceTests.cs
-// Integration-level tests for the full CreateAsync pipeline.
-// -> Uses real CoR handlers, real strategy classes — no mocking of patterns
-// -> Mocks IServiceRequestRepository, IContractRepository, IExchangeRateProvider
-// -> Verifies cross-pattern wiring: CoR -> State -> Strategy -> persist
-// (jpreese, n.d.) (Fluent Assertions, 2026) (Round The Code, 2024) (Tripathi, 2024)
+/*
+ServiceRequestService Tests
+-> Tests the entire ServiceRequestService layer.
+-> ServiceRequestService is where the three patterns (State, CoR, Strategy) come together (Oussama Belhadi, 2025).
+-> These tests build the service with real handlers and strategy classes, and mock only the dependancies
+   it needs(repositories, rate provider, file storage, logger) (Gal Ilinetsky, 2022).
+-> Doing this lets us test the integration of the patterns while external systems stay under the test's control (freeCodeCamp.org, 2024).
+-> The CreateAsync tests cover the full validation pipeline and the currency conversion flow. 
+-> The DeleteAsync tests cover the delete guard rule and the cascade that removes the associated PDF from disk.
+ */
+
 public class ServiceRequestServiceTests
 {
-    // Shared test doubles — reused across tests
+    // Mocked repositories, HTTP rate provider, logger, file storage.
     private readonly Mock<IServiceRequestRepository> _serviceReqRepoMock = new();
     private readonly Mock<IContractRepository> _contractRepoMock = new();
     private readonly Mock<IExchangeRateProvider> _rateProviderMock = new();
     private readonly Mock<ILogger<ServiceRequestService>> _loggerMock = new();
     private readonly Mock<IFileStorageService> _fileStorageMock = new();
 
-    // Real strategy instances — pure math, no dependencies, no reason to mock
-    private readonly List<ICurrencyConversionStrategy> _strategies = new()
-    {
+    // Actual strategy classes, same list registered in Program.cs
+    private readonly List<ICurrencyConversionStrategy> _strategies =
+    [
         new UsdToZarStrategy(),
         new EurToZarStrategy()
-    };
+    ];
 
-    // Real handler instances — pure logic, no external dependencies
-    // -> Order matches DI registration order: ContractStatus -> FileType -> Cost
-    private readonly List<IValidationHandler> _handlers = new()
-    {
+    // Actual CoR validation handler classes, same order registered in Program.cs
+    private readonly List<IValidationHandler> _handlers =
+    [
         new ContractStatusHandler(),
         new FileTypeHandler(),
         new CostValidationHandler()
-    };
+    ];
 
-    // Helper — builds the service under test with shared test doubles
+    // Helper which builds the service with the mocks and the real strategy/handler lists.
     private ServiceRequestService BuildService() => new(
         _serviceReqRepoMock.Object,
         _contractRepoMock.Object,
@@ -54,8 +58,7 @@ public class ServiceRequestServiceTests
         _loggerMock.Object,
         _fileStorageMock.Object);
 
-    // Helper — builds a contract with a given status and hydrated State
-    // -> State must be set here because [NotMapped] — EF never sets it
+    // Helper which builds a contract with the matching State resolved by the factory (Khan, 2023)
     private static Contract BuildContract(ContractStatus status) => new()
     {
         Id = 1,
@@ -68,7 +71,7 @@ public class ServiceRequestServiceTests
         State = ContractStateFactory.Create(status)
     };
 
-    // Helper — builds a valid ServiceRequestDto
+    // Helper which builds a ServiceRequestDto with defaults and optional overrides.
     private static ServiceRequestDto BuildDto(
         string currency = "USD",
         decimal cost = 100m,
@@ -81,11 +84,17 @@ public class ServiceRequestServiceTests
             AttachedFile = file
         };
 
+    // TESTS
+
+    // 1. An Active contract with a valid USD request flows through validation, calls the correct strategy, and the calculated ZAR amount is saved to the database.
     [Fact]
-    // Test 1: Active contract + valid USD input -> ZAR math correct, entity persisted
     public async Task CreateAsync_ActiveContract_ValidUsd_SavesAndReturnsSuccess()
     {
-        // Arrange
+        // Arrange: 
+        // -> contract repo returns an Active contract
+        // -> rate provider returns a fixed USD:ZAR rate
+        // -> service request repo captures whatever entity the service tries to save.
+
         var contract = BuildContract(ContractStatus.Active);
         _contractRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(contract);
         _rateProviderMock.Setup(r => r.GetRateAsync("USD", "ZAR")).ReturnsAsync(18.50m);
@@ -98,153 +107,143 @@ public class ServiceRequestServiceTests
 
         var service = BuildService();
 
-        // Act
+        // Act: run the full CreateAsync pipeline.
         var result = await service.CreateAsync(BuildDto("USD", 100m));
 
-        // Assert: result is success
+        // Assert: overall result is success.
         result.IsValid.Should().BeTrue();
 
-        // Assert: ZAR math correct — 100 * 18.50 = 1850
+        // Assert: the ZAR maths is correct (100 * 18.50 = 1850) and the currency metadata was stored.
         saved.Should().NotBeNull();
         saved!.CostZar.Should().Be(1850m);
         saved.ExchangeRate.Should().Be(18.50m);
         saved.OriginalCurrency.Should().Be("USD");
 
-        // Assert: entity was persisted
+        // Assert: the service request was actually saved once.
         _serviceReqRepoMock.Verify(r => r.AddAsync(It.IsAny<ServiceRequest>()), Times.Once);
     }
 
+    // 2. A request against an Expired contract is rejected at the first validation handler, the rate provider and repository are never called.
     [Fact]
-    // Test 2: Expired contract -> fails at ContractStatusHandler, no DB write
     public async Task CreateAsync_ExpiredContract_ReturnsInvalid_NoPersist()
     {
-        // Arrange
+        // Call the repo to return an Expired contract
         var contract = BuildContract(ContractStatus.Expired);
         _contractRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(contract);
 
         var service = BuildService();
-
-        // Act
         var result = await service.CreateAsync(BuildDto());
 
-        // Assert: validation failed with status message
+        // Chain stopped at the first handler with an "Expired" message.
         result.IsValid.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Expired");
 
-        // Assert: rate provider never called — chain short-circuited before strategy
+        // Rate provider was never reached because the chain stopped earlier.
         _rateProviderMock.Verify(r => r.GetRateAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 
-        // Assert: nothing persisted
+        // Nothing was saved to the database.
         _serviceReqRepoMock.Verify(r => r.AddAsync(It.IsAny<ServiceRequest>()), Times.Never);
     }
 
+    // 3. A request with an .exe file is rejected at the file-type handler, nothing is saved.
     [Fact]
-    // Test 3: Active contract + .exe file -> fails at FileTypeHandler
     public async Task CreateAsync_ExeFile_ReturnsInvalid_NoPersist()
     {
-        // Arrange
+        // Active contract so the first handler passes
         var contract = BuildContract(ContractStatus.Active);
         _contractRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(contract);
 
-        // Mock IFormFile with .exe extension
+        // Fake form file with a .exe extension and an octet-stream MIME type.
         var fileMock = new Mock<IFormFile>();
         fileMock.Setup(f => f.FileName).Returns("malicious.exe");
         fileMock.Setup(f => f.ContentType).Returns("application/octet-stream");
         fileMock.Setup(f => f.Length).Returns(1024);
 
         var service = BuildService();
-
-        // Act
         var result = await service.CreateAsync(BuildDto(file: fileMock.Object));
 
-        // Assert: validation failed with file type message
+        // Rejected with the pdf specific error message from FileTypeHandler.
         result.IsValid.Should().BeFalse();
         result.ErrorMessage.Should().Contain("PDF");
 
-        // Assert: nothing persisted
+        // No database write happened.
         _serviceReqRepoMock.Verify(r => r.AddAsync(It.IsAny<ServiceRequest>()), Times.Never);
     }
 
+    // 4. A request with zero cost is rejected at the cost handler, nothing is saved.
     [Fact]
-    // Test 4: Active contract + zero cost -> fails at CostValidationHandler
     public async Task CreateAsync_ZeroCost_ReturnsInvalid_NoPersist()
     {
-        // Arrange
+        // Active contract + no file — only the zero cost should cause the failure.
         var contract = BuildContract(ContractStatus.Active);
         _contractRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(contract);
 
         var service = BuildService();
-
-        // Act
         var result = await service.CreateAsync(BuildDto(cost: 0m));
 
-        // Assert: validation failed with cost message
+        // Rejected at the cost handler, with an error that mentions "Cost".
         result.IsValid.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Cost");
 
-        // Assert: nothing persisted
+        // No database write happened.
         _serviceReqRepoMock.Verify(r => r.AddAsync(It.IsAny<ServiceRequest>()), Times.Never);
     }
 
+    // 5. The dictionary lookup picks the correct strategy for each currency: USD routes to the USD strategy, EUR to the EUR strategy etc.
     [Fact]
-    // Test 5: USD input -> rate provider called with "USD", EUR input -> called with "EUR"
-    // -> Verifies dictionary resolver routes to correct strategy
     public async Task CreateAsync_StrategySelection_CallsRateProviderWithCorrectCurrency()
     {
-        // Arrange
+        // Active contract + mocked rate per currency so the test can tell them apart.
         var contract = BuildContract(ContractStatus.Active);
         _contractRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(contract);
         _rateProviderMock.Setup(r => r.GetRateAsync("USD", "ZAR")).ReturnsAsync(18.50m);
         _rateProviderMock.Setup(r => r.GetRateAsync("EUR", "ZAR")).ReturnsAsync(20.12m);
         _serviceReqRepoMock.Setup(r => r.AddAsync(It.IsAny<ServiceRequest>())).Returns(Task.CompletedTask);
 
+        // Run the USD flow
         var service = BuildService();
-
-        // Act: USD
         var usdResult = await service.CreateAsync(BuildDto("USD", 100m));
 
-        // Act: EUR — rebuild service to reset handlers (chain is stateful — SetNext mutates handlers)
+        // Rebuild the service for the EUR flow so the chain wiring starts fresh
         var service2 = BuildService();
         var eurResult = await service2.CreateAsync(BuildDto("EUR", 100m));
 
-        // Assert: both succeeded
+        // Both runs succeeded
         usdResult.IsValid.Should().BeTrue();
         eurResult.IsValid.Should().BeTrue();
 
-        // Assert: rate provider called with the correct currency for each
+        // Each currency triggered its own provider call exactly once
         _rateProviderMock.Verify(r => r.GetRateAsync("USD", "ZAR"), Times.Once);
         _rateProviderMock.Verify(r => r.GetRateAsync("EUR", "ZAR"), Times.Once);
     }
 
+    // 6. A request for a currency with no registered strategy (e.g. GBP) is rejected without calling the API.
     [Fact]
-    // Test 6: Unknown currency "GBP" -> dictionary miss -> invalid result, no API call
     public async Task CreateAsync_UnknownCurrency_ReturnsInvalid_NoApiCall()
     {
-        // Arrange
+        // Active contract + GBP currency — e.g. no GbpToZarStrategy is registered, so the lookup should fail
         var contract = BuildContract(ContractStatus.Active);
         _contractRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(contract);
 
         var service = BuildService();
-
-        // Act
         var result = await service.CreateAsync(BuildDto("GBP", 100m));
 
-        // Assert: invalid with unsupported currency message
+        // Missing strategy becomes a clean validation failure, not an unhandled exception
         result.IsValid.Should().BeFalse();
         result.ErrorMessage.Should().Contain("GBP");
 
-        // Assert: rate provider never called — rejected before reaching Step 7
+        // Rate provider was never called because the service exited before the conversion step
         _rateProviderMock.Verify(r => r.GetRateAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 
-        // Assert: nothing persisted
+        // Nothing was saved to the database.
         _serviceReqRepoMock.Verify(r => r.AddAsync(It.IsAny<ServiceRequest>()), Times.Never);
     }
 
+    // 7. If the rate provider and cache both fail, the service returns a friendly error and does not save a partial record.
     [Fact]
-    // Test 7: Rate provider throws (cold start + API down) -> service returns error, no partial state
     public async Task CreateAsync_RateProviderThrows_ReturnsInvalid_NoPersist()
     {
-        // Arrange
+        // live API is down + the cache is empty, so the provider throws error
         var contract = BuildContract(ContractStatus.Active);
         _contractRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(contract);
         _rateProviderMock
@@ -252,21 +251,106 @@ public class ServiceRequestServiceTests
             .ThrowsAsync(new InvalidOperationException("API and cache both unavailable."));
 
         var service = BuildService();
-
-        // Act
         var result = await service.CreateAsync(BuildDto("USD", 100m));
 
-        // Assert: clean error message returned, not an exception
+        // The service converts the exception into a validation failure
         result.IsValid.Should().BeFalse();
         result.ErrorMessage.Should().Contain("unavailable");
 
-        // Assert: nothing persisted — no partial state
+        // No partial row was written when the conversion step failed
         _serviceReqRepoMock.Verify(r => r.AddAsync(It.IsAny<ServiceRequest>()), Times.Never);
     }
-}
 
-// References:
-// - Fluent Assertions. (2026). Exceptions. [online] Available at: https://fluentassertions.com/exceptions/ [Accessed 17 Apr. 2026].
-// - jpreese (n.d.). Best practices for writing unit tests - .NET. [online] learn.microsoft.com. Available at: https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices [Accessed 18 Apr. 2026].
-// - Round The Code. (2024). How to use Moq for mocking objects with xUnit and .NET. [online] Available at: https://www.roundthecode.com/dotnet-tutorials/moq-mocking-objects-xunit-dotnet [Accessed 18 Apr. 2026].
-// - Tripathi, P. (2024). Test Driven Development: Principles, Practices, and Pragmatic Implementation. [online] Medium. Available at: https://medium.com/@tripathi.pratul/test-driven-development-a27cbea53360 [Accessed 17 Apr. 2026].
+    // 8. If file storage fails after validation passes, the database row is not created.
+    [Fact]
+    public async Task CreateAsync_FileStorageThrows_ReturnsInvalid_NoPersist()
+    {
+        // Set up everything before the storage step to succeed
+        var contract = BuildContract(ContractStatus.Active);
+        _contractRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(contract);
+        _rateProviderMock.Setup(r => r.GetRateAsync("USD", "ZAR")).ReturnsAsync(18.50m);
+
+        // FileTypeHandler will see a valid .pdf + MIME and pass, FileStorageService will then throw.
+        var fileMock = new Mock<IFormFile>();
+        fileMock.Setup(f => f.FileName).Returns("looks-valid.pdf");
+        fileMock.Setup(f => f.ContentType).Returns("application/pdf");
+        fileMock.Setup(f => f.Length).Returns(1024);
+
+        _fileStorageMock
+            .Setup(s => s.SaveAsync(It.IsAny<IFormFile>()))
+            .ThrowsAsync(new InvalidOperationException("File is not a valid PDF."));
+
+        var service = BuildService();
+        var result = await service.CreateAsync(BuildDto("USD", 100m, file: fileMock.Object));
+
+        // Storage failure is caught and turned into a validation result — no raw exceptions
+        result.IsValid.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("valid PDF");
+
+        // Storage failure cancels the create and nothing gets saved.
+        _serviceReqRepoMock.Verify(r => r.AddAsync(It.IsAny<ServiceRequest>()), Times.Never);
+    }
+
+    // 9. Deleting a Pending service request that has an attached file removes the file from disk and the row from the database.
+    [Fact]
+    public async Task DeleteAsync_WithAttachedFile_DeletesFileAndRecord()
+    {
+        // Existing service request with a stored PDF and a Pending status
+        var existing = new ServiceRequest
+        {
+            Id = 42,
+            ContractId = 1,
+            Description = "Test",
+            Status = ServiceRequestStatus.Pending,
+            StoredFileName = "uuid-abc.pdf",
+            OriginalFileName = "original.pdf"
+        };
+
+        _serviceReqRepoMock.Setup(r => r.GetByIdAsync(42)).ReturnsAsync(existing);
+        _serviceReqRepoMock.Setup(r => r.DeleteAsync(42)).Returns(Task.CompletedTask);
+
+        var service = BuildService();
+        var result = await service.DeleteAsync(42);
+
+        // Guard allows the delete because status is Pending.
+        result.IsValid.Should().BeTrue();
+
+        // File on disk was removed using its stored UUID name.
+        _fileStorageMock.Verify(s => s.Delete("uuid-abc.pdf"), Times.Once);
+
+        // Database row was also removed.
+        _serviceReqRepoMock.Verify(r => r.DeleteAsync(42), Times.Once);
+    }
+
+    // 10. Deleting a service request with status that is not Pending is rejected, neither the file nor the database row is touched.
+    [Theory] // (Round The Code, 2025)
+    [InlineData(ServiceRequestStatus.InProgress)] 
+    [InlineData(ServiceRequestStatus.Completed)]
+    [InlineData(ServiceRequestStatus.Cancelled)]
+    public async Task DeleteAsync_NonPendingStatus_ReturnsInvalid_NoDelete(ServiceRequestStatus status)
+    {
+        // Existing service request with a stored file, but a non-Pending status
+        var existing = new ServiceRequest
+        {
+            Id = 99,
+            ContractId = 1,
+            Description = "Test",
+            Status = status,
+            StoredFileName = "uuid-blocked.pdf",
+            OriginalFileName = "blocked.pdf"
+        };
+
+        _serviceReqRepoMock.Setup(r => r.GetByIdAsync(99)).ReturnsAsync(existing);
+
+        var service = BuildService();
+        var result = await service.DeleteAsync(99);
+
+        // Should blocks the delete with an error message naming the status.
+        result.IsValid.Should().BeFalse();
+        result.ErrorMessage.Should().Contain(status.ToString());
+
+        // no disk delete and no database delete since status is not pending
+        _fileStorageMock.Verify(s => s.Delete(It.IsAny<string>()), Times.Never);
+        _serviceReqRepoMock.Verify(r => r.DeleteAsync(It.IsAny<int>()), Times.Never);
+    }
+}

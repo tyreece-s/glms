@@ -29,6 +29,6 @@ public interface IServiceRequestService
     // Updates an existing service request with new values and an optional new file upload if one was not uploaded
     Task<ValidationResult> UpdateAsync(int id, string description, ServiceRequestStatus status, IFormFile? newFile);
 
-    // Deletes a service request by Pk and removes its attached file if it exists
-    Task DeleteAsync(int id);
+    // Deletes a service request only when its Status is Pending. Cascades to the attached file on disk.
+    Task<ValidationResult> DeleteAsync(int id);
 }

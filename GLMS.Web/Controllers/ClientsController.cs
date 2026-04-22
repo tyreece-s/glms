@@ -76,7 +76,16 @@ public class ClientsController(IClientService clients) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        await _clients.DeleteAsync(id);
+        var result = await _clients.DeleteAsync(id);
+        if (!result.IsValid)
+        {
+            ModelState.AddModelError(string.Empty, result.ErrorMessage);
+
+            var client = await _clients.GetByIdAsync(id);
+            if (client is null) return NotFound();
+            return View(client);
+        }
+
         return RedirectToAction(nameof(Index));
     }
 }

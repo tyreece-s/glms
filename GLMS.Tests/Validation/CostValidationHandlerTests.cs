@@ -5,12 +5,15 @@ using GLMS.Web.Patterns.Validation;
 
 namespace GLMS.Tests.Validation;
 
-// Unit tests for CostValidationHandler.
-// -> Covers: positive cost passes, zero blocked, negative blocked
-// -> Zero and negative cases
+/*
+CostValidationHandlerTests
+-> Tests the third handler in the CoR chain in isolation (Djokic, 2024)
+-> Checks the cost on a service request must be greater than zero.
+ */
+
 public class CostValidationHandlerTests
 {
-    // Builds a minimal ValidationContext with the given cost amount
+    // Helper which builds a minimal ValidationContext carrying the supplied cost amount.
     private static ValidationContext MakeContext(decimal cost) => new()
     {
         Request = new ServiceRequestDto
@@ -21,37 +24,32 @@ public class CostValidationHandlerTests
         Contract = new Contract { State = new Web.Patterns.State.ActiveState() }
     };
 
-    // 1. Positive cost -> passes through, base returns success
+    // 1. A positive cost passes through to the next handler.
     [Fact]
     public void Handle_PositiveCost_PassesThrough()
     {
+        // Arrange: build the handler under test.
         var handler = new CostValidationHandler();
 
+        // Act: run the handler against a context with a positive cost.
         var result = handler.Handle(MakeContext(100));
 
+        // Assert: no next handler is wired so a valid cost returns success from the base class.
         result.IsValid.Should().BeTrue();
     }
 
-    // 2. Zero cost -> blocked
-    [Fact]
-    public void Handle_ZeroCost_ReturnsInvalid()
+    // 2. Zero and negative costs are both rejected with the same error.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-50)]
+    public void Handle_NonPositiveCost_ReturnsInvalid(decimal cost)
     {
+        // Build the handler and run it against the bad cost from this row.
         var handler = new CostValidationHandler();
 
-        var result = handler.Handle(MakeContext(0));
+        var result = handler.Handle(MakeContext(cost));
 
-        result.IsValid.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("greater than zero");
-    }
-
-    // 3. Negative cost -> blocked
-    [Fact]
-    public void Handle_NegativeCost_ReturnsInvalid()
-    {
-        var handler = new CostValidationHandler();
-
-        var result = handler.Handle(MakeContext(-50));
-
+        // Both zero and negative fail the same rule, with the same error message.
         result.IsValid.Should().BeFalse();
         result.ErrorMessage.Should().Contain("greater than zero");
     }
