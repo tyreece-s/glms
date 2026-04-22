@@ -48,6 +48,8 @@ builder.Services.AddScoped<IExchangeRateProvider>(sp =>
 builder.Services.AddScoped<ICurrencyConversionStrategy, UsdToZarStrategy>();
 builder.Services.AddScoped<ICurrencyConversionStrategy, EurToZarStrategy>();
 builder.Services.AddScoped<ICurrencyConversionStrategy, GbpToZarStrategy>();
+builder.Services.AddScoped<ICurrencyConversionStrategy, CnyToZarStrategy>();
+builder.Services.AddScoped<ICurrencyConversionStrategy, AedToZarStrategy>();
 
 // Chain of Responsibility Pattern - contract status -> file validation -> cost validation
 builder.Services.AddTransient<IValidationHandler, ContractStatusHandler>();
