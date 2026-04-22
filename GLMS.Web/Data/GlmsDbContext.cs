@@ -17,6 +17,7 @@ public class GlmsDbContext(DbContextOptions<GlmsDbContext> options) : DbContext(
     public DbSet<Client> Clients => Set<Client>(); // represents the clients table in the db
     public DbSet<Contract> Contracts => Set<Contract>(); // represents the contracts table in the db
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>(); // represents the service requests table in the db
+    public DbSet<User> Users => Set<User>(); // represents the users table in the db
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,9 +56,11 @@ public class GlmsDbContext(DbContextOptions<GlmsDbContext> options) : DbContext(
         // -> Contracts.ClientId - fast lookup of all contracts for a given client
         // -> ServiceRequests.ContractId - fast lookup of all service requests for a given contract
         // -> Contracts.Status - fast filtering when searching contracts by status
+        // -> Users.FirebaseUuid - fast lookup of users by their Firebase UUID + unique constraint to prevent duplicates
 
         modelBuilder.Entity<Contract>().HasIndex(c => c.ClientId);
         modelBuilder.Entity<ServiceRequest>().HasIndex(sr => sr.ContractId);
         modelBuilder.Entity<Contract>().HasIndex(c => c.Status);
+        modelBuilder.Entity<User>().HasIndex(u => u.FirebaseUuid).IsUnique();
     }
 }

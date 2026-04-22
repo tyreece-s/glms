@@ -3,6 +3,7 @@ using GLMS.Web.Models.Enums;
 using GLMS.Web.DTOs;
 using GLMS.Web.Services;
 using GLMS.Web.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -15,6 +16,7 @@ ContractsController:
 -> Uses FileStorageService to serve file downloads
 */
 
+[Authorize]
 public class ContractsController(
     IContractService contracts,
     IClientService clients,

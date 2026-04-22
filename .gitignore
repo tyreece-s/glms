@@ -37,6 +37,9 @@ ScaffoldingReadMe.txt
 # SQL Server
 query.sql
 
+#Logs
+auth_errors.log
+
 # Uploads
 GLMS.Web/wwwroot/uploads/contracts/*.pdf
 

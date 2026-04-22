@@ -1,5 +1,6 @@
 using GLMS.Web.Models;
 using GLMS.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GLMS.Web.Controllers;
@@ -10,6 +11,7 @@ Clients Controller
 -> Receives a request, calls the service, returns the view (Oussama Belhadi, 2025) 
 */
 
+[Authorize]
 public class ClientsController(IClientService clients) : Controller
 {
     private readonly IClientService _clients = clients;

@@ -2,6 +2,7 @@ using GLMS.Web.DTOs;
 using GLMS.Web.Models.Enums;
 using GLMS.Web.Services;
 using GLMS.Web.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -14,6 +15,7 @@ ServiceRequestsController:
 -> Uses FileStorageService to serve file downloads
 */
 
+[Authorize]
 public class ServiceRequestsController(
     IServiceRequestService serviceRequests,
     IContractService contracts,
