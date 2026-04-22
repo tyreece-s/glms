@@ -47,6 +47,7 @@ builder.Services.AddScoped<IExchangeRateProvider>(sp =>
 // Strategy Pattern -> currency conversion
 builder.Services.AddScoped<ICurrencyConversionStrategy, UsdToZarStrategy>();
 builder.Services.AddScoped<ICurrencyConversionStrategy, EurToZarStrategy>();
+builder.Services.AddScoped<ICurrencyConversionStrategy, GbpToZarStrategy>();
 
 // Chain of Responsibility Pattern - contract status -> file validation -> cost validation
 builder.Services.AddTransient<IValidationHandler, ContractStatusHandler>();

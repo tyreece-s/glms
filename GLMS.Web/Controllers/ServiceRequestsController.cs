@@ -1,5 +1,6 @@
 using GLMS.Web.DTOs;
 using GLMS.Web.Models.Enums;
+using GLMS.Web.Patterns.Strategy;
 using GLMS.Web.Services;
 using GLMS.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -19,11 +20,19 @@ ServiceRequestsController:
 public class ServiceRequestsController(
     IServiceRequestService serviceRequests,
     IContractService contracts,
-    IFileStorageService fileStorage) : Controller
+    IFileStorageService fileStorage,
+    IEnumerable<ICurrencyConversionStrategy> strategies) : Controller
 {
     private readonly IServiceRequestService _serviceRequests = serviceRequests;
     private readonly IContractService _contracts = contracts; // injected to populate Contract dropdown on Create form (Oussama Belhadi, 2025)
     private readonly IFileStorageService _fileStorage = fileStorage; // injected to build file responses for Download action (Oussama Belhadi, 2025)
+    private readonly List<string> _supportedCurrencies =
+    [
+        ..strategies
+            .Select(s => s.CurrencyCode.ToUpperInvariant())
+            .Distinct()
+            .OrderBy(c => c)
+    ];
 
     // GET /ServiceRequests
     public async Task<IActionResult> Index()
@@ -211,11 +220,9 @@ public class ServiceRequestsController(
             .Select(c => new SelectListItem($"{c.Name} ({c.Status})", c.Id.ToString()))
             .ToList();
 
-        vm.CurrencyOptions =
-        [
-            new SelectListItem("USD — US Dollar", "USD"),
-            new SelectListItem("EUR — Euro",      "EUR")
-        ];
+        vm.CurrencyOptions = _supportedCurrencies
+            .Select(code => new SelectListItem(code, code))
+            .ToList();
     }
 
     private static void PopulateEditDropdowns(EditServiceRequestViewModel vm)
