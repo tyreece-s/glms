@@ -8,7 +8,7 @@ TechMove coordinates international freight. GLMS is the internal tool their logi
 
 ## Demo video
 
-📺 *YouTube link to be added after recording.*
+[Youtube Video](https://youtu.be/Tl_hFlVA79c)
 
 ---
 
