@@ -12,21 +12,28 @@ Clients Controller
 */
 
 [Authorize]
-public class ClientsController(IClientService clients) : Controller
+public class ClientsController(IClientService clients, IContractService contracts) : Controller
 {
     private readonly IClientService _clients = clients;
+    private readonly IContractService _contracts = contracts;
 
     // GET /Clients —> list all clients
     public async Task<IActionResult> Index()
     {
         var clients = await _clients.GetAllAsync();
+        var contracts = await _contracts.GetAllAsync();
+
+        ViewBag.ContractCounts = contracts
+            .GroupBy(c => c.ClientId)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         return View(clients);
     }
 
     // GET /Clients/Details/5 -> show details for a specific client
     public async Task<IActionResult> Details(int id)
     {
-        var client = await _clients.GetByIdAsync(id);
+        var client = await _clients.GetByIdWithContractsAsync(id);
         if (client is null) return NotFound();
         return View(client);
     }

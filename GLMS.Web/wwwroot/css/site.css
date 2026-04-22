@@ -1,31 +1,419 @@
-html {
-  font-size: 14px;
+/* ============================================================
+   GLMS — site.css
+   Palette, typography, components.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. CSS Variables
+   ------------------------------------------------------------ */
+:root {
+  --prussian-blue: #0a1128;
+  --deep-navy: #001f54;
+  --yale-blue: #034078;
+  --cerulean: #1282a2;
+  --white: #fefcfb;
+
+  /* Status colours — extend here */
+  --status-draft: #6c757d;
+  --status-active: #1282a2;
+  --status-expired: #b00020;
+  --status-onhold: #e08c00;
+
+  /* Functional aliases */
+  --color-bg: var(--white);
+  --color-text: var(--prussian-blue);
+  --color-primary: var(--yale-blue);
+  --color-accent: var(--cerulean);
+  --color-nav-bg: var(--deep-navy);
+  --color-border: #d0d8e4;
+  --color-muted: #5a6a80;
+
+  /* Typography */
+  --font-base: 'Instrument Sans', sans-serif;
+  --fw-text: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+/* ------------------------------------------------------------
+   2. Base
+   ------------------------------------------------------------ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+html,
+body {
+  height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+  font-family: var(--font-base);
+  font-weight: var(--fw-text);
+  font-size: 1rem;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+/* Keep footer below page content without overlap from template defaults. */
+body>.container {
+  flex: 1 0 auto;
+  width: 100%;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.footer {
+  position: static !important;
+  bottom: auto !important;
+  width: 100%;
+  margin-top: auto;
+  line-height: 1.4;
+  padding: 0.8rem 0;
 }
+
+/* ------------------------------------------------------------
+   3. Typography
+   ------------------------------------------------------------ */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-base);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+  margin-bottom: 0.5rem;
+}
+
+p,
+li,
+td,
+th,
+label,
+span,
+small {
+  font-family: var(--font-base);
+  font-weight: var(--fw-text);
+}
+
+.text-muted {
+  color: var(--color-muted) !important;
+}
+
+.text-accent {
+  color: var(--color-accent) !important;
+}
+
+.link-muted {
+  color: var(--color-muted);
+}
+
+.link-muted:hover {
+  color: var(--color-primary);
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--color-primary);
+}
+
+/* ------------------------------------------------------------
+   4. Navbar
+   ------------------------------------------------------------ */
+.navbar {
+  background-color: var(--color-nav-bg) !important;
+  border-bottom: 1px solid var(--yale-blue);
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+}
+
+.navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: var(--fw-bold);
+  color: var(--white) !important;
+  font-size: 1.2rem;
+}
+
+.navbar-brand i {
+  color: var(--cerulean);
+  font-size: 1.1rem;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-weight: var(--fw-medium);
+  border-radius: 6px;
+}
+
+.nav-link.active,
+.nav-link:focus {
+  color: var(--white) !important;
+}
+
+.nav-link:hover {
+  color: var(--white) !important;
+}
+
+.navbar-user {
+  color: var(--white);
+  font-weight: var(--fw-medium);
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+}
+
+.navbar-user i {
+  color: var(--cerulean);
+  font-size: 1rem;
+}
+
+.navbar-toggler {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.navbar-toggler-icon {
+  filter: invert(1);
+}
+
+/* ------------------------------------------------------------
+   5. Cards
+   ------------------------------------------------------------ */
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--white);
+}
+
+.card-header {
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: var(--fw-bold);
+  padding: 1rem 1.25rem;
+}
+
+.card-body {
+  padding: 1.25rem;
+}
+
+/* ------------------------------------------------------------
+   6. Buttons
+   ------------------------------------------------------------ */
+.btn {
+  font-family: var(--font-base);
+  font-weight: var(--fw-medium);
+  border-radius: 6px;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--white);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--deep-navy);
+  border-color: var(--deep-navy);
+  color: var(--white);
+}
+
+.btn-secondary {
+  background-color: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.btn-outline-primary {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--color-primary);
+  color: var(--white);
+}
+
+.btn-danger {
+  background-color: #b00020;
+  border-color: #b00020;
+  color: var(--white);
+}
+
+/* Navbar auth buttons */
+.btn-nav-login,
+.btn-nav-register,
+.btn-nav-logout {
+  font-family: var(--font-base);
+  font-weight: var(--fw-medium);
+  font-size: 0.9rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.btn-nav-login {
+  color: var(--white);
+  border-color: rgba(255, 255, 255, 0.45);
+  background-color: transparent;
+}
+
+.btn-nav-login:hover,
+.btn-nav-login:focus {
+  color: var(--white);
+  border-color: var(--white);
+}
+
+.btn-nav-register {
+  color: var(--white);
+  border-color: var(--cerulean);
+  background-color: var(--cerulean);
+}
+
+.btn-nav-register:hover,
+.btn-nav-register:focus {
+  color: var(--white);
+  border-color: #0f6f88;
+  background-color: #0f6f88;
+}
+
+.btn-nav-logout {
+  color: var(--white);
+  border-color: #c33;
+  background-color: #c33;
+}
+
+.btn-nav-logout:hover,
+.btn-nav-logout:focus {
+  color: var(--white);
+  border-color: #a8001c;
+  background-color: #a8001c;
+}
+
+/* ------------------------------------------------------------
+   7. Forms
+   ------------------------------------------------------------ */
+.form-label {
+  font-weight: var(--fw-medium);
+  margin-bottom: 0.35rem;
+  color: var(--color-text);
+}
+
+.form-control,
+.form-select {
+  font-family: var(--font-base);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-text);
+  background-color: var(--white);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: none;
+}
+
+/* Validation */
+.text-danger {
+  font-size: 0.85rem;
+  color: #b00020 !important;
+}
+
+.validation-summary-errors ul {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 0;
+}
+
+.validation-summary-errors {
+  color: #b00020;
+  font-size: 0.9rem;
+}
+
+/* ------------------------------------------------------------
+   8. Tables
+   ------------------------------------------------------------ */
+.table {
+  font-family: var(--font-base);
+  color: var(--color-text);
+}
+
+.table thead th {
+  font-weight: var(--fw-bold);
+  background-color: var(--prussian-blue);
+  color: var(--white);
+  border-color: var(--prussian-blue);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.table tbody td {
+  vertical-align: middle;
+  border-color: var(--color-border);
+}
+
+.table-striped>tbody>tr:nth-of-type(odd)>td {
+  background-color: #f4f7fb;
+}
+
+/* ------------------------------------------------------------
+   9. Status Badges
+   ------------------------------------------------------------ */
+.badge-status-draft {
+  background-color: var(--status-draft);
+  color: var(--white);
+}
+
+.badge-status-active {
+  background-color: var(--status-active);
+  color: var(--white);
+}
+
+.badge-status-expired {
+  background-color: var(--status-expired);
+  color: var(--white);
+}
+
+.badge-status-onhold {
+  background-color: var(--status-onhold);
+  color: var(--white);
+}
+
+/* Usage: <span class="badge badge-status-active">Active</span> */
+
+/* ------------------------------------------------------------
+   10. Page layout helpers
+   ------------------------------------------------------------ */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: var(--fw-bold);
+  margin: 0;
+}
+
+/* ------------------------------------------------------------
+   11. Extensions — add new blocks below this line
+   ------------------------------------------------------------ */

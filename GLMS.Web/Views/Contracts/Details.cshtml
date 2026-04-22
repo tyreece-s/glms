@@ -4,17 +4,22 @@
     ViewData["Title"] = "Contract Details";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Contract Details</h2>
-    <div>
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
-        <a asp-action="Index" class="btn btn-secondary ms-2">Back to List</a>
+<div class="pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Contract Details</h2>
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+                <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit
+            </a>
+            <a asp-action="Index" class="btn btn-secondary ms-2">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to List
+            </a>
+        </div>
     </div>
-</div>
 
-<hr />
+    <hr />
 
-<dl class="row">
+    <dl class="row">
     <dt class="col-sm-3">Name</dt>
     <dd class="col-sm-9">@Model.Name</dd>
 
@@ -31,7 +36,7 @@
         </span>
     </dd>
 
-    <dt class="col-sm-3">Service Level</dt>
+    <dt class="col-sm-3">SLA</dt>
     <dd class="col-sm-9">@Model.ServiceLevel</dd>
 
     <dt class="col-sm-3">Start Date</dt>
@@ -45,7 +50,7 @@
         @if (!string.IsNullOrEmpty(Model.StoredFileName))
         {
             <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-dark">
-                ⬇ @Model.OriginalFileName
+                <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>@Model.OriginalFileName
             </a>
         }
         else
@@ -53,44 +58,43 @@
             <span class="text-muted">None uploaded</span>
         }
     </dd>
-</dl>
+    </dl>
 
-<hr />
+    <hr />
 
-<h4>Service Requests</h4>
+    <h4 class="mb-3">Service Requests</h4>
 
-@if (!Model.ServiceRequests.Any())
-{
-    <p class="text-muted">No service requests linked to this contract.</p>
-}
-else
-{
-    <table class="table table-bordered table-hover">
-        <thead class="table-dark">
-            <tr>
-                <th>Description</th>
-                <th>Currency</th>
-                <th>Original Cost</th>
-                <th>ZAR Cost</th>
-                <th>Status</th>
-                <th>Created</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var sr in Model.ServiceRequests)
+    @if (!Model.ServiceRequests.Any())
+    {
+        <p class="text-muted">No service requests linked to this contract.</p>
+    }
+    else
+    {
+        <div class="row g-3 mb-3">
+            @foreach (var sr in Model.ServiceRequests.OrderByDescending(s => s.CreatedAt))
             {
-                <tr>
-                    <td>@sr.Description</td>
-                    <td>@sr.OriginalCurrency</td>
-                    <td>@sr.CostOriginal.ToString("N2")</td>
-                    <td>R @sr.CostZar.ToString("N2")</td>
-                    <td>@sr.Status</td>
-                    <td>@sr.CreatedAt.ToString("dd MMM yyyy")</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title mb-3">
+                                <i class="bi bi-tools me-2 text-accent" aria-hidden="true"></i>Service Request #@sr.Id
+                            </h5>
+                            <p class="mb-1"><strong>Description:</strong> @sr.Description</p>
+                            <p class="mb-1"><strong>Status:</strong> @sr.Status</p>
+                            <p class="mb-1"><strong>Original:</strong> @sr.CostOriginal.ToString("N2") @sr.OriginalCurrency</p>
+                            <p class="mb-3"><strong>ZAR:</strong> R @sr.CostZar.ToString("N2")</p>
+                            <p class="mb-3"><strong>Created:</strong> @sr.CreatedAt.ToString("dd MMM yyyy")</p>
+                            <a asp-controller="ServiceRequests" asp-action="Details" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye me-1" aria-hidden="true"></i>Open
+                            </a>
+                        </div>
+                    </div>
+                </div>
+        }
+    </div>
+    }
 
-<a asp-controller="ServiceRequests" asp-action="Create" asp-route-contractId="@Model.Id" class="btn btn-primary mt-2">+
-    New Service Request</a>
+    <a asp-controller="ServiceRequests" asp-action="Create" asp-route-contractId="@Model.Id" class="btn btn-primary mt-2 mb-4">
+        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Service Request
+    </a>
+</div>

@@ -16,6 +16,7 @@ public interface IClientService
     // All Client Operations
     Task<List<Client>> GetAllAsync();
     Task<Client?> GetByIdAsync(int id);
+    Task<Client?> GetByIdWithContractsAsync(int id);
     Task AddAsync(Client client);
     Task UpdateAsync(Client client);
 

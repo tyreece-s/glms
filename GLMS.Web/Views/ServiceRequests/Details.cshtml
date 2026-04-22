@@ -7,7 +7,12 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Service Request Details</h2>
     <div>
-        <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+            <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit
+        </a>
+        <a asp-action="Index" class="btn btn-secondary ms-2">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to List
+        </a>
     </div>
 </div>
 
@@ -54,9 +59,10 @@
     @if (Model.OriginalFileName is not null)
     {
         <dt>Attachment</dt>
-        <dd><a asp-action="Download" asp-route-id="@Model.Id">@Model.OriginalFileName</a></dd>
+        <dd>
+            <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-dark">
+                <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>@Model.OriginalFileName
+            </a>
+        </dd>
     }
 </dl>
-
-<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning mt-2">Edit</a>
-<a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger mt-2 ms-2">Delete</a>

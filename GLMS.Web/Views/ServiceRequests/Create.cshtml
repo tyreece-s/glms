@@ -43,8 +43,12 @@
                 <input asp-for="AttachedFile" class="form-control" type="file" accept=".pdf" />
             </div>
 
-            <button type="submit" class="btn btn-primary">Submit Request</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Submit Request
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">
+                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel
+            </a>
         </form>
     </div>
 </div>

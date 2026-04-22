@@ -19,6 +19,7 @@ public class ClientService(IClientRepository repo) : IClientService
     public Task<List<Client>> GetAllAsync() => _repo.GetAllAsync();
 
     public Task<Client?> GetByIdAsync(int id) => _repo.GetByIdAsync(id);
+    public Task<Client?> GetByIdWithContractsAsync(int id) => _repo.GetByIdWithContractsAsync(id);
 
     public Task AddAsync(Client client) => _repo.AddAsync(client);
 

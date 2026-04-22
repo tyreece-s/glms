@@ -20,16 +20,24 @@ ContractsController:
 public class ContractsController(
     IContractService contracts,
     IClientService clients,
+    IServiceRequestService serviceRequests,
     IFileStorageService fileStorage) : Controller
 {
     private readonly IContractService _contracts = contracts;
     private readonly IClientService _clients = clients; // injected to populate Client dropdowns on Create/Edit forms (Oussama Belhadi, 2025)
+    private readonly IServiceRequestService _serviceRequests = serviceRequests;
     private readonly IFileStorageService _fileStorage = fileStorage; // injected to build file responses for Download action (Oussama Belhadi, 2025)
 
     // GET /Contracts
     public async Task<IActionResult> Index()
     {
         var contracts = await _contracts.GetAllAsync();
+        var serviceRequests = await _serviceRequests.GetAllAsync();
+
+        ViewBag.ServiceRequestCounts = serviceRequests
+            .GroupBy(sr => sr.ContractId)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         return View(contracts);
     }
 

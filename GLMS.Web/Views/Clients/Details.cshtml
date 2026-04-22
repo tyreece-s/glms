@@ -24,5 +24,49 @@
     <dd class="col-sm-9">@(Model.Address ?? "—")</dd>
 </dl>
 
-<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
-<a asp-action="Index" class="btn btn-secondary ms-2">Back to List</a>
+<h4 class="mt-4 mb-3">Linked Contracts</h4>
+
+@if (!Model.Contracts.Any())
+{
+    <p class="text-muted">No contracts linked to this client yet.</p>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        @foreach (var contract in Model.Contracts.OrderByDescending(c => c.StartDate))
+        {
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">
+                            <i class="bi bi-file-earmark-text me-2 text-accent" aria-hidden="true"></i>@contract.Name
+                        </h5>
+                        <p class="mb-1"><strong>Contract ID:</strong> #@contract.Id</p>
+                        <p class="mb-1"><strong>Status:</strong> @contract.Status</p>
+                        <p class="mb-3">
+                            <strong>Dates:</strong> @contract.StartDate.ToString("dd MMM yyyy") - @contract.EndDate.ToString("dd MMM yyyy")
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a asp-controller="Contracts" asp-action="Details" asp-route-id="@contract.Id" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye me-1" aria-hidden="true"></i>Open
+                            </a>
+                            @if (!string.IsNullOrEmpty(contract.StoredFileName))
+                            {
+                                <a asp-controller="Contracts" asp-action="Download" asp-route-id="@contract.Id" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>Download PDF
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit
+</a>
+<a asp-action="Index" class="btn btn-secondary ms-2">
+    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to List
+</a>

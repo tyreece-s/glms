@@ -40,7 +40,7 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="ServiceLevel" class="form-label"></label>
+                <label asp-for="ServiceLevel" class="form-label">SLA</label>
                 <select asp-for="ServiceLevel" asp-items="Model.ServiceLevelOptions" class="form-select"></select>
             </div>
 
@@ -55,8 +55,8 @@
                 @if (!string.IsNullOrEmpty(Model.OriginalFileName))
                 {
                     <div class="form-control-plaintext">
-                        <a asp-controller="Contracts" asp-action="Download" asp-route-id="@Model.Id">
-                            ⬇ @Model.OriginalFileName
+                        <a asp-controller="Contracts" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>@Model.OriginalFileName
                         </a>
                     </div>
                     <div class="form-text text-muted">
@@ -71,8 +71,12 @@
                 }
             </div>
 
-            <button type="submit" class="btn btn-primary">Save</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">
+                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel
+            </a>
         </form>
     </div>
 </div>

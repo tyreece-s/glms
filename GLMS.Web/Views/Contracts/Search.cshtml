@@ -53,12 +53,12 @@
         <table class="table table-bordered table-hover">
             <thead class="table-dark">
                 <tr>
-                    <th>Name</th>
-                    <th>Status</th>
-                    <th>Service Level</th>
-                    <th>Start</th>
-                    <th>End</th>
-                    <th>Actions</th>
+                    <th><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Name</th>
+                    <th><i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>Status</th>
+                    <th><i class="bi bi-stars me-1" aria-hidden="true"></i>SLA</th>
+                    <th><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Start</th>
+                    <th><i class="bi bi-calendar-x me-1" aria-hidden="true"></i>End</th>
+                    <th><i class="bi bi-sliders me-1" aria-hidden="true"></i>Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -78,8 +78,14 @@
                         <td>@c.StartDate.ToString("dd MMM yyyy")</td>
                         <td>@c.EndDate.ToString("dd MMM yyyy")</td>
                         <td>
-                            <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-info">Details</a>
-                            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-warning">Edit</a>
+                            <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary"
+                               title="Details" aria-label="View contract details">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary"
+                               title="Edit" aria-label="Edit contract">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </a>
                         </td>
                     </tr>
                 }
