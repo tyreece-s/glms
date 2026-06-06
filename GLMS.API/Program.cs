@@ -17,7 +17,7 @@ var builder = WebApplication.CreateBuilder(args);
 // REST API controllers (no views)
 builder.Services.AddControllers();
 
-// Swagger / OpenAPI (Swashbuckle, 2024)
+// Swagger / OpenAPI (RicoSuter, 2023)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

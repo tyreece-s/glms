@@ -83,7 +83,8 @@ public class AuthService(IUserService users) : IAuthService
             [
                 new Claim(ClaimTypes.NameIdentifier, user.FirebaseUuid),
                 new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Name, user.Username)
+                new Claim(ClaimTypes.Name, user.Username),
+                new Claim(ClaimTypes.Role, user.Role.ToString())
             ],
             expires: DateTime.UtcNow.AddDays(7),
             signingCredentials: creds);
