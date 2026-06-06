@@ -25,6 +25,8 @@ CodeCoverage/
 # Environment & secrets
 .env
 appsettings.Development.json
+.claude/
+CLAUDE.md
 
 # macOS
 .DS_Store
