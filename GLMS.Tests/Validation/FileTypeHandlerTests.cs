@@ -1,7 +1,8 @@
 using FluentAssertions;
-using GLMS.Web.DTOs;
-using GLMS.Web.Models;
-using GLMS.Web.Patterns.Validation;
+using GLMS.API.DTOs;
+using GLMS.API.Models;
+using GLMS.API.Patterns.State;
+using GLMS.API.Patterns.Validation;
 using Microsoft.AspNetCore.Http;
 
 namespace GLMS.Tests.Validation;
@@ -25,7 +26,7 @@ public class FileTypeHandlerTests
             Currency = "USD",
             AttachedFile = file
         },
-        Contract = new Contract { State = new Web.Patterns.State.ActiveState() }
+        Contract = new Contract { State = new ActiveState() }
     };
 
     // Helper which builds a fake IFormFile with the "%PDF" magic bytes as content

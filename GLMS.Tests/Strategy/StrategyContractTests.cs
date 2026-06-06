@@ -1,5 +1,5 @@
 using FluentAssertions;
-using GLMS.Web.Patterns.Strategy;
+using GLMS.API.Patterns.Strategy;
 
 namespace GLMS.Tests.Strategy;
 

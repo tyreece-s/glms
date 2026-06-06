@@ -1,7 +1,8 @@
 using FluentAssertions;
-using GLMS.Web.DTOs;
-using GLMS.Web.Models;
-using GLMS.Web.Patterns.Validation;
+using GLMS.API.DTOs;
+using GLMS.API.Models;
+using GLMS.API.Patterns.State;
+using GLMS.API.Patterns.Validation;
 
 namespace GLMS.Tests.Validation;
 
@@ -21,7 +22,7 @@ public class CostValidationHandlerTests
             CostAmount = cost,
             Currency = "USD"
         },
-        Contract = new Contract { State = new Web.Patterns.State.ActiveState() }
+        Contract = new Contract { State = new ActiveState() }
     };
 
     // 1. A positive cost passes through to the next handler.

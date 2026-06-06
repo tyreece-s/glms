@@ -1,6 +1,6 @@
 using FluentAssertions;
-using GLMS.Web.Models.Enums;
-using GLMS.Web.Patterns.State;
+using GLMS.API.Enums;
+using GLMS.API.Patterns.State;
 
 namespace GLMS.Tests.State;
 

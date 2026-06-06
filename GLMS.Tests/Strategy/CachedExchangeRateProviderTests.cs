@@ -1,4 +1,4 @@
-using GLMS.Web.Patterns.Strategy;
+using GLMS.API.Patterns.Strategy;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using FluentAssertions;
-using GLMS.Web.Patterns.Strategy;
+using GLMS.API.Patterns.Strategy;
 using Microsoft.Extensions.Configuration;
 using Moq;
 using Moq.Protected;

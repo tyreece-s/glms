@@ -1,8 +1,8 @@
 using FluentAssertions;
-using GLMS.Web.Models;
-using GLMS.Web.Models.Enums;
-using GLMS.Web.Repositories;
-using GLMS.Web.Services;
+using GLMS.API.Models;
+using GLMS.API.Enums;
+using GLMS.API.Repositories;
+using GLMS.API.Services;
 using Moq;
 
 namespace GLMS.Tests.Services;

@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\GLMS.Web\GLMS.Web.csproj" />
+    <ProjectReference Include="..\GLMS.API\GLMS.API.csproj" />
   </ItemGroup>
 
 </Project>
