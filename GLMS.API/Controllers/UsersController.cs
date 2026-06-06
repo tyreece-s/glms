@@ -16,13 +16,13 @@ UsersController (API):
 
 [ApiController]
 [Route("api/users")]
-[Authorize]
 public class UsersController(IUserService users) : ControllerBase
 {
     private readonly IUserService _users = users;
 
     // GET /api/users —> list all users -> 200 OK
     [HttpGet]
+    [Authorize(Policy = "ManagerOrAbove")]
     public async Task<IActionResult> GetAll()
     {
         var all = await _users.GetAllAsync();
@@ -39,7 +39,9 @@ public class UsersController(IUserService users) : ControllerBase
     }
 
     // GET /api/users/profile -> details of the currently authenticated user -> 200 OK | 401 Unauthorized | 404 Not Found
+    // -> [Authorize] rather than a named policy so Unassigned users can read their own profile (MVC needs it for the holding-page redirect)
     [HttpGet("profile")]
+    [Authorize]
     public async Task<IActionResult> Profile()
     {
         var firebaseUuid = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -61,6 +63,7 @@ public class UsersController(IUserService users) : ControllerBase
 
     // PATCH /api/users/{id}/role -> assign a role and optionally link a ClientId -> 204 No Content | 400 Bad Request | 404 Not Found
     [HttpPatch("{id:int}/role")]
+    [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> AssignRole(int id, AssignRoleDto dto)
     {
         if (!ModelState.IsValid) // validates the model based on data annotations e.g. [Required] etc. (tdykstra, 2025b)

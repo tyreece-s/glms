@@ -52,6 +52,10 @@ public class ServiceRequestService(
     public Task<List<ServiceRequest>> GetByContractIdAsync(int contractId)
         => _serviceRequestRepo.GetByContractIdAsync(contractId);
 
+    // Returns all service requests whose parent contract belongs to a specific client -> Client-role scoping
+    public Task<List<ServiceRequest>> GetByClientIdAsync(int clientId)
+        => _serviceRequestRepo.GetByClientIdAsync(clientId);
+
     // Get a single Service Request by Pk
     public Task<ServiceRequest?> GetByIdAsync(int id)
         => _serviceRequestRepo.GetByIdAsync(id);

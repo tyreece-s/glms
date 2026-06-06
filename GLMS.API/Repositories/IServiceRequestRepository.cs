@@ -18,6 +18,9 @@ public interface IServiceRequestRepository
     // Returns all service requests linked to a specific contract
     Task<List<ServiceRequest>> GetByContractIdAsync(int contractId);
 
+    // Returns all service requests whose parent contract belongs to a specific client -> Client-role scoping
+    Task<List<ServiceRequest>> GetByClientIdAsync(int clientId);
+
     // Saves a new service request to the database
     Task AddAsync(ServiceRequest serviceRequest);
 

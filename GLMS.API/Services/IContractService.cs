@@ -36,6 +36,9 @@ public interface IContractService
     // LINQ filter > any combination of status, start date, end date
     Task<List<Contract>> SearchAsync(ContractStatus? status, DateTime? from, DateTime? to);
 
+    // Returns all contracts belonging to a specific client -> Client-role scoping
+    Task<List<Contract>> GetByClientIdAsync(int clientId);
+
     // Validates that "from" date is before the "to" date for search filters
     ValidationResult ValidateSearchRange(DateTime? from, DateTime? to);
 }

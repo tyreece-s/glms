@@ -73,19 +73,26 @@ public class AuthService(IUserService users) : IAuthService
         }
     }
 
-    // Helper method to build a JWT token for an authenticated user. The token includes claims for the user's Firebase UUID, email, and username, and is signed using a symmetric key. (damienbod, 2025)
+    // Helper method to build a JWT token for an authenticated user. The token includes claims for the user's Firebase UUID, email, username, role, and optionally the linked ClientId. (damienbod, 2025)
     private static string BuildJwtToken(GLMS.API.Models.User user)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("JWT_KEY")!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.FirebaseUuid),
+            new(ClaimTypes.Email, user.Email),
+            new(ClaimTypes.Name, user.Username),
+            new(ClaimTypes.Role, user.Role.ToString())
+        };
+
+        /* ClientId included so controllers can scope Client-role data access without an extra DB hit */
+        if (user.ClientId.HasValue)
+            claims.Add(new Claim("clientId", user.ClientId.Value.ToString()));
+
         var token = new JwtSecurityToken(
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, user.FirebaseUuid),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role.ToString())
-            ],
+            claims: claims,
             expires: DateTime.UtcNow.AddDays(7),
             signingCredentials: creds);
 

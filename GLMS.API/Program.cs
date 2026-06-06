@@ -14,8 +14,10 @@ Env.Load(); // load env vars from .env (tonerdo, 2024)
 
 var builder = WebApplication.CreateBuilder(args);
 
-// REST API controllers (no views)
-builder.Services.AddControllers();
+// REST API controllers — JsonStringEnumConverter so enum DTOs accept "Manager" not just 1 (gewarren, 2025)
+builder.Services.AddControllers()
+    .AddJsonOptions(o =>
+        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 // Swagger / OpenAPI (RicoSuter, 2023)
 builder.Services.AddEndpointsApiExplorer();
@@ -81,10 +83,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         /* API returns 401 JSON — no redirect to login page (wadepickett, 2026) */
     });
 
-// Require auth on all endpoints unless [AllowAnonymous] (wadepickett, 2026)
+// Role-based authorization policies (wadepickett, 2026)
 builder.Services.AddAuthorization(options =>
 {
+    /* Unauthenticated requests 401 on every endpoint unless [AllowAnonymous] */
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+
+    /* Unassigned users are authenticated but no policy below includes them -> 403 on data endpoints */
+    options.AddPolicy("AdminOnly", p => p.RequireRole("Admin"));
+    options.AddPolicy("ManagerOrAbove", p => p.RequireRole("Admin", "Manager"));
+    options.AddPolicy("SalesOrAbove", p => p.RequireRole("Admin", "Manager", "Sales"));
+    options.AddPolicy("Assigned", p => p.RequireRole("Admin", "Manager", "Sales", "Client"));
 });
 
 var app = builder.Build();

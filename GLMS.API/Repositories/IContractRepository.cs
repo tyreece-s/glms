@@ -27,6 +27,9 @@ public interface IContractRepository
     // -> params optional, any combination of these filters allowed
     Task<List<Contract>> GetByStatusAndDateRangeAsync(ContractStatus? status, DateTime? from, DateTime? to);
 
+    // Returns all contracts belonging to a specific client -> used for Client-role scoping
+    Task<List<Contract>> GetByClientIdAsync(int clientId);
+
     // Saves a new contract to the database
     Task AddAsync(Contract contract);
 

@@ -76,6 +76,16 @@ public class ContractRepository(GlmsDbContext db) : IContractRepository
             .ToListAsync(); // execute the created query and return results
     }
 
+    // Fetches all contracts for a specific client -> Client-role scoping (Role system)
+    public async Task<List<Contract>> GetByClientIdAsync(int clientId)
+    {
+        return await _db.Contracts
+            .Include(c => c.Client)
+            .Where(c => c.ClientId == clientId)
+            .OrderBy(c => c.StartDate)
+            .ToListAsync();
+    }
+
     // Adds a new contract
     public async Task AddAsync(Contract contract)
     {

@@ -40,6 +40,16 @@ public class ServiceRequestRepository(GlmsDbContext db) : IServiceRequestReposit
             .ToListAsync();
     }
 
+    // Fetches all service requests whose parent contract belongs to a specific client -> Client-role scoping (Role system)
+    public async Task<List<ServiceRequest>> GetByClientIdAsync(int clientId)
+    {
+        return await _db.ServiceRequests
+            .Include(sr => sr.Contract)
+            .Where(sr => sr.Contract!.ClientId == clientId)
+            .OrderByDescending(sr => sr.CreatedAt)
+            .ToListAsync();
+    }
+
     // Adds a new service request
     public async Task AddAsync(ServiceRequest serviceRequest)
     {

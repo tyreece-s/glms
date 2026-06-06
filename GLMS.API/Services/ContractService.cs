@@ -161,6 +161,15 @@ public class ContractService(IContractRepository repo, IFileStorageService fileS
         return contracts;
     }
 
+    // Returns all contracts belonging to a specific client -> Client-role scoping
+    public async Task<List<Contract>> GetByClientIdAsync(int clientId)
+    {
+        var contracts = await _repo.GetByClientIdAsync(clientId);
+        foreach (var c in contracts)
+            c.State = ContractStateFactory.Create(c.Status);
+        return contracts;
+    }
+
     // Helper method to validate that "from" date is not later than "to" date for search filters
     public ValidationResult ValidateSearchRange(DateTime? from, DateTime? to)
     {

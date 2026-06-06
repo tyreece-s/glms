@@ -9,8 +9,8 @@ FileStorageService:
 
 public class FileStorageService(IWebHostEnvironment env) : IFileStorageService
 {
-    // Base path to the uploads folder, set in the constructor (../GLMS.Web/wwwroot/uploads/contracts)
-    private readonly string _basePath = Path.Combine(env.WebRootPath, "uploads", "contracts");
+    // Base path to the uploads folder — ContentRootPath used because Web API has no wwwroot (adegeo, n.d.)
+    private readonly string _basePath = Path.Combine(env.ContentRootPath, "uploads", "contracts");
     private const long MaxFileSizeBytes = 5 * 1024 * 1024; // 5 MB (Raza Sherazi, 2024)
     private static readonly byte[] PdfSignature = [0x25, 0x50, 0x44, 0x46, 0x2D]; // %PDF- magic bytes (rik, 2011)
 
@@ -44,7 +44,7 @@ public class FileStorageService(IWebHostEnvironment env) : IFileStorageService
         Directory.CreateDirectory(_basePath);
 
         // 7. Write to disk
-        var fullPath = Path.Combine(_basePath, storedFileName); // create full path e.g. ../GLMS.Web/wwwroot/uploads/contracts/a1b2c3.pdf
+        var fullPath = Path.Combine(_basePath, storedFileName); // create full path e.g. {ContentRoot}/uploads/contracts/a1b2c3.pdf
         await using var stream = new FileStream(fullPath, FileMode.Create); // creates new file
         await file.CopyToAsync(stream); // async write to disk (adegeo, 2023)
 
