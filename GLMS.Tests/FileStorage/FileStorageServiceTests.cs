@@ -61,7 +61,7 @@ public class FileStorageServiceTests : IDisposable
 
         // Mock IWebHostEnvironment so the service writes into the temp directory instead of wwwroot (wadepickett, 2025) (Round The Code, 2024).
         var envMock = new Mock<IWebHostEnvironment>();
-        envMock.Setup(e => e.WebRootPath).Returns(_tempDir);
+        envMock.Setup(e => e.ContentRootPath).Returns(_tempDir);
 
         _sut = new FileStorageService(envMock.Object);
     }
