@@ -27,6 +27,7 @@ CodeCoverage/
 appsettings.Development.json
 .claude/
 CLAUDE.md
+Plan.md
 
 # macOS
 .DS_Store
