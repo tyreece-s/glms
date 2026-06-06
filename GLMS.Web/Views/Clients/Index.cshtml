@@ -7,9 +7,12 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Clients</h2>
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Client
-    </a>
+    @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Client
+        </a>
+    }
 </div>
 
 @if (!Model.Any())
@@ -47,14 +50,17 @@ else
                            title="Details" aria-label="View client details">
                             <i class="bi bi-eye" aria-hidden="true"></i>
                         </a>
-                        <a asp-action="Edit" asp-route-id="@client.Id" class="btn btn-sm btn-outline-secondary"
-                           title="Edit" aria-label="Edit client">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </a>
-                        <a asp-action="Delete" asp-route-id="@client.Id" class="btn btn-sm btn-outline-danger"
-                           title="Delete" aria-label="Delete client">
-                            <i class="bi bi-trash3" aria-hidden="true"></i>
-                        </a>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@client.Id" class="btn btn-sm btn-outline-secondary"
+                               title="Edit" aria-label="Edit client">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@client.Id" class="btn btn-sm btn-outline-danger"
+                               title="Delete" aria-label="Delete client">
+                                <i class="bi bi-trash3" aria-hidden="true"></i>
+                            </a>
+                        }
                     </td>
                 </tr>
             }

@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Access Pending";
+}
+
+<div class="container col-xxl-6 px-4 py-5 text-center">
+    <div class="py-5">
+        <i class="bi bi-hourglass-split display-1 text-warning" aria-hidden="true"></i>
+
+        <h1 class="display-5 fw-bold mt-4">Account Pending Access</h1>
+
+        <p class="lead mt-3">
+            Your account has been created successfully. An administrator will review your request
+            and assign your access role shortly.
+        </p>
+
+        <p class="text-muted">
+            Once your role is assigned you will be able to access the system.
+            Please check back later or contact your administrator.
+        </p>
+
+        <form asp-controller="Auth" asp-action="Logout" method="post" class="mt-4 d-inline-block">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-secondary">
+                <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>Logout
+            </button>
+        </form>
+    </div>
+</div>

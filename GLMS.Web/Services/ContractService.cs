@@ -1,181 +1,200 @@
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using GLMS.Web.Models;
 using GLMS.Web.Models.Enums;
-using GLMS.Web.DTOs;
-using GLMS.Web.Patterns.State;
-using GLMS.Web.Repositories;
 
 namespace GLMS.Web.Services;
 
 /*
-Concrete implementation of IContractService:
--> Every Contract returned has State populated via ContractStateFactory,
-   restoring runtime behaviour lost when the entity was saved to the database (Emre Berk Göğer, 2025)
--> Uses FileService to handle PDF attachments, ensuring separation of concerns (Rahman, 2023)
--> Validations passed to Controller for business rules via ValidationResult (StephenWalther, 2022)
+ContractService:
+-> HttpClient wrapper for all /api/contracts/* endpoints
+-> Uses multipart/form-data for create and update to support optional PDF file upload (jongalloway, 2022)
+-> Download proxies the API's FileContentResult bytes back to the MVC controller (adegeo, n.d.)
 */
-
-public class ContractService(IContractRepository repo, IFileStorageService fileStorage) : IContractService
+public class ContractService(HttpClient http) : IContractService
 {
-    private readonly IContractRepository _repo = repo;
-    private readonly IFileStorageService _fileStorage = fileStorage;
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
 
-    // Returns all contracts
     public async Task<List<Contract>> GetAllAsync()
     {
-        var contracts = await _repo.GetAllAsync();
-
-        // Restore State via Factory for each contract before returning
-        foreach (var c in contracts)
-            c.State = ContractStateFactory.Create(c.Status);
-
-        return contracts;
+        try
+        {
+            return await http.GetFromJsonAsync<List<Contract>>("/api/contracts", _json) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            return [];
+        }
     }
 
-    // Returns a single contract by Pk
     public async Task<Contract?> GetByIdAsync(int id)
     {
-        var contract = await _repo.GetByIdAsync(id);
-        if (contract != null)
-            contract.State = ContractStateFactory.Create(contract.Status);
-
-        return contract;
+        try
+        {
+            var response = await http.GetAsync($"/api/contracts/{id}");
+            if (!response.IsSuccessStatusCode) return null;
+            return await response.Content.ReadFromJsonAsync<Contract>(_json);
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
     }
 
-    // Returns a single contract by Pk with its related Client
     public async Task<Contract?> GetByIdWithClientAsync(int id)
     {
-        var contract = await _repo.GetByIdWithClientAsync(id);
-        if (contract != null)
-            contract.State = ContractStateFactory.Create(contract.Status);
-
-        return contract;
+        /* API's GET /api/contracts/{id} returns the contract with its Client included */
+        return await GetByIdAsync(id);
     }
 
-    // Adds a new contract and optionally saves an attached PDF file
-    public async Task<ValidationResult> AddAsync(Contract contract, IFormFile? file = null)
+    public async Task<(bool IsValid, string ErrorMessage)> AddAsync(Contract contract, IFormFile? file)
     {
-        var dateValidation = EnsureValidDateRange(contract.StartDate, contract.EndDate); // check date range
-        if (!dateValidation.IsValid)
-            return dateValidation;
-
-        if (file != null)
+        try
         {
-            try
-            {
-                // Save PDF to disk, store UUID name + original name on the contract
-                var result = await _fileStorage.SaveAsync(file);
-                contract.StoredFileName = result.StoredFileName;
-                contract.OriginalFileName = result.OriginalFileName;
-            }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-            {
-                return ValidationResult.Failure(ex.Message); // return file validation errors to controller
-            }
+            using var content = BuildContractContent(contract, file);
+            var response = await http.PostAsync("/api/contracts", content);
+            if (response.IsSuccessStatusCode) return (true, string.Empty);
+            return (false, await ReadErrorAsync(response));
         }
-
-        await _repo.AddAsync(contract);
-        return ValidationResult.Success();
-    }
-
-    // Updates an existing contract and optionally replaces its attached PDF file if not uploaded already
-    public async Task<ValidationResult> UpdateAsync(Contract contract, IFormFile? file = null)
-    {
-        var existing = await _repo.GetByIdAsync(contract.Id); // load existing contract
-        if (existing is null)
-            return ValidationResult.Failure("Contract not found.");
-
-        var dateValidation = EnsureValidDateRange(contract.StartDate, contract.EndDate);
-        if (!dateValidation.IsValid)
-            return dateValidation;
-
-        // Update fields
-        existing.Name = contract.Name;
-        existing.StartDate = contract.StartDate;
-        existing.EndDate = contract.EndDate;
-        existing.Status = contract.Status;
-        existing.State = ContractStateFactory.Create(existing.Status);
-        existing.ClientId = contract.ClientId;
-        existing.ServiceLevel = contract.ServiceLevel;
-
-        // File is immutable once set —> only allow upload if there is no existing file
-        if (file is not null && string.IsNullOrEmpty(existing.StoredFileName))
+        catch (HttpRequestException ex)
         {
-            try
-            {
-                var result = await _fileStorage.SaveAsync(file); // save new file to disk
-                existing.StoredFileName = result.StoredFileName;
-                existing.OriginalFileName = result.OriginalFileName;
-            }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-            {
-                return ValidationResult.Failure(ex.Message); // return file validation errors to controller
-            }
+            return (false, ex.Message);
         }
-
-        await _repo.UpdateAsync(existing);
-        return ValidationResult.Success();
     }
 
-    // Updates only the status of a contract
-    public async Task<ValidationResult> UpdateStatusAsync(int id, ContractStatus newStatus)
+    public async Task<(bool IsValid, string ErrorMessage)> UpdateAsync(Contract contract, IFormFile? file)
     {
-        var contract = await _repo.GetByIdAsync(id);
-        if (contract == null)
-            return ValidationResult.Failure("Contract not found.");
-
-        contract.Status = newStatus;
-
-        contract.State = ContractStateFactory.Create(contract.Status);
-
-        await _repo.UpdateAsync(contract);
-        return ValidationResult.Success();
+        try
+        {
+            using var content = BuildContractContent(contract, file);
+            var response = await http.PutAsync($"/api/contracts/{contract.Id}", content);
+            if (response.IsSuccessStatusCode) return (true, string.Empty);
+            return (false, await ReadErrorAsync(response));
+        }
+        catch (HttpRequestException ex)
+        {
+            return (false, ex.Message);
+        }
     }
 
-    // Deletes a contract only when it has zero service requests. Cascades to the attached PDF on disk.
-    public async Task<ValidationResult> DeleteAsync(int id)
+    public async Task<(bool IsValid, string ErrorMessage)> DeleteAsync(int id)
     {
-        var contract = await _repo.GetByIdWithServiceRequestsAsync(id);
-        if (contract is null)
-            return ValidationResult.Failure("Contract not found.");
-
-        if (contract.ServiceRequests.Any())
-            return ValidationResult.Failure(
-                $"Cannot delete contract — it has {contract.ServiceRequests.Count} service request(s). Delete those first.");
-
-        // Delete file on disk before removing DB record
-        if (!string.IsNullOrEmpty(contract.StoredFileName))
-            _fileStorage.Delete(contract.StoredFileName);
-
-        await _repo.DeleteAsync(id);
-        return ValidationResult.Success();
+        try
+        {
+            var response = await http.DeleteAsync($"/api/contracts/{id}");
+            if (response.IsSuccessStatusCode) return (true, string.Empty);
+            return (false, await ReadErrorAsync(response));
+        }
+        catch (HttpRequestException ex)
+        {
+            return (false, ex.Message);
+        }
     }
 
-    // LINQ filter -> any combination of status, start date, end date
+    public async Task<bool> UpdateStatusAsync(int id, ContractStatus status)
+    {
+        try
+        {
+            /* PATCH endpoint accepts { "Status": "Active" } —> API has JsonStringEnumConverter (gewarren, 2025) */
+            var response = await http.PatchAsJsonAsync(
+                $"/api/contracts/{id}/status",
+                new { Status = status.ToString() },
+                _json);
+            return response.IsSuccessStatusCode;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
+        }
+    }
+
     public async Task<List<Contract>> SearchAsync(ContractStatus? status, DateTime? from, DateTime? to)
     {
-        var contracts = await _repo.GetByStatusAndDateRangeAsync(status, from, to);
-
-        foreach (var c in contracts)
-            c.State = ContractStateFactory.Create(c.Status);
-
-        return contracts;
+        try
+        {
+            var query = BuildSearchQuery(status, from, to);
+            return await http.GetFromJsonAsync<List<Contract>>($"/api/contracts{query}", _json) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            return [];
+        }
     }
 
-    // Helper method to validate that "from" date is not later than "to" date for search filters
-    public ValidationResult ValidateSearchRange(DateTime? from, DateTime? to)
+    public async Task<(byte[] Content, string ContentType, string FileName)?> DownloadAsync(int id)
     {
-        if (from.HasValue && to.HasValue && from.Value > to.Value)
-            return ValidationResult.Failure("From date cannot be later than To date.");
+        try
+        {
+            var response = await http.GetAsync($"/api/contracts/{id}/download");
+            if (!response.IsSuccessStatusCode) return null;
 
-        return ValidationResult.Success();
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/pdf";
+            var rawName = response.Content.Headers.ContentDisposition?.FileNameStar
+                ?? response.Content.Headers.ContentDisposition?.FileName
+                ?? "download.pdf";
+
+            return (bytes, contentType, rawName.Trim('"'));
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
     }
 
-    // Private helper to ensure start date is before end date for contract creation/updating
-    private static ValidationResult EnsureValidDateRange(DateTime startDate, DateTime endDate)
+    /* Builds multipart/form-data content for create and update calls */
+    private static MultipartFormDataContent BuildContractContent(Contract contract, IFormFile? file)
     {
-        if (endDate < startDate)
-            return ValidationResult.Failure("End date must be on or after the Start date.");
+        var content = new MultipartFormDataContent
+        {
+            { new StringContent(contract.Name), "Name" },
+            { new StringContent(contract.ClientId.ToString()), "ClientId" },
+            { new StringContent(contract.StartDate.ToString("yyyy-MM-dd")), "StartDate" },
+            { new StringContent(contract.EndDate.ToString("yyyy-MM-dd")), "EndDate" },
+            { new StringContent(contract.ServiceLevel.ToString()), "ServiceLevel" },
+            { new StringContent(contract.Status.ToString()), "Status" }
+        };
 
-        return ValidationResult.Success();
+        if (file != null && file.Length > 0)
+        {
+            /* Copy to MemoryStream to avoid stream-disposal issues across async boundaries */
+            var ms = new MemoryStream();
+            file.CopyTo(ms);
+            ms.Position = 0;
+
+            var fileContent = new ByteArrayContent(ms.ToArray());
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
+            content.Add(fileContent, "file", file.FileName);
+        }
+
+        return content;
     }
+
+    private static string BuildSearchQuery(ContractStatus? status, DateTime? from, DateTime? to)
+    {
+        var parts = new List<string>();
+        if (status.HasValue) parts.Add($"status={status.Value}");
+        if (from.HasValue) parts.Add($"from={from.Value:yyyy-MM-dd}");
+        if (to.HasValue) parts.Add($"to={to.Value:yyyy-MM-dd}");
+        return parts.Count > 0 ? "?" + string.Join("&", parts) : string.Empty;
+    }
+
+    private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<ErrorBody>(_json);
+            return body?.Error ?? response.ReasonPhrase ?? "An unexpected error occurred.";
+        }
+        catch
+        {
+            return response.ReasonPhrase ?? "An unexpected error occurred.";
+        }
+    }
+
+    private record ErrorBody(string? Error);
 }

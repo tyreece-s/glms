@@ -22,7 +22,7 @@ public class UsersController(IUserService users) : ControllerBase
 
     // GET /api/users —> list all users -> 200 OK
     [HttpGet]
-    [Authorize(Policy = "ManagerOrAbove")]
+    [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> GetAll()
     {
         var all = await _users.GetAllAsync();

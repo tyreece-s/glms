@@ -38,6 +38,9 @@ public class Contract
     // [NotMapped] tells EF Core to ignore this property completely (SamMonoRT, 2023)
     // -> this is a runtime-only object used by ContractStateFactory after loading from DB (tdykstra, 2025a) (Softinbit, 2023)
     // -> storing it in the DB means storing C# object references i.e. not logical (Softinbit, 2023)
+    // -> [JsonIgnore] prevents System.Text.Json from attempting to serialize the concrete runtime type
+    //    through the IContractState interface declaration, which throws NotSupportedException in .NET 9+ (gewarren, 2025b)
     [NotMapped]
+    [System.Text.Json.Serialization.JsonIgnore]
     public IContractState? State { get; set; } // e.g. used by CoR pattern to determine allowed service request actions based on Status (Refactoring Guru, n.d.)
 }

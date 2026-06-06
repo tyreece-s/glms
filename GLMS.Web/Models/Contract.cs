@@ -1,11 +1,9 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using GLMS.Web.Models.Enums;
-using GLMS.Web.Patterns.State;
 
 namespace GLMS.Web.Models;
 
-/* 
+/*
 Contract Entity:
 -> Represents a contract between TechMove and a client
 -> Minimal data annotations, view model does the heavy lifting for validation and formatting (roji, 2023a)
@@ -32,12 +30,6 @@ public class Contract
     [MaxLength(255)]
     public string? OriginalFileName { get; set; } // original filename —> restored on download
 
-    // Navigation property -> tells EF Core that one contract can have many service requests (SamMonoRT, 2023)
+    // Navigation property -> one contract can have many service requests (SamMonoRT, 2023)
     public ICollection<ServiceRequest> ServiceRequests { get; set; } = [];
-
-    // [NotMapped] tells EF Core to ignore this property completely (SamMonoRT, 2023)
-    // -> this is a runtime-only object used by ContractStateFactory after loading from DB (tdykstra, 2025a) (Softinbit, 2023)
-    // -> storing it in the DB means storing C# object references i.e. not logical (Softinbit, 2023)
-    [NotMapped]
-    public IContractState? State { get; set; } // e.g. used by CoR pattern to determine allowed service request actions based on Status (Refactoring Guru, n.d.)
 }

@@ -22,7 +22,7 @@
 
             <div class="mb-3">
                 <label asp-for="ClientId" class="form-label">Client</label>
-                <select asp-for="ClientId" asp-items="Model.ClientOptions" class="form-select"></select>
+                @Html.DropDownListFor(m => m.ClientId, Model.ClientOptions, "— Select a Client —", new { @class = "form-select" })
                 <span asp-validation-for="ClientId" class="text-danger"></span>
             </div>
 

@@ -7,9 +7,9 @@ namespace GLMS.Web.Controllers;
 
 /*
 AuthController:
--> Handles HTTP requests for authentication actions 
--> Delegates authentication business logic to AuthService
--> Manages ModelState, cookies, and redirects
+-> Handles HTTP requests for authentication actions
+-> Calls IApiAuthService which forwards credentials to GLMS.API
+-> Stores the returned JWT in an HttpOnly cookie for subsequent API calls
 */
 
 [AllowAnonymous]
@@ -24,24 +24,28 @@ public class AuthController(IAuthService authService) : Controller
         return View();
     }
 
-    // POST /Auth/Register -> register user and issue auth cookie
+    // POST /Auth/Register -> register user via API and issue auth cookie
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(AuthViewModel model)
     {
         if (!ModelState.IsValid)
+            return View(model);
+
+        var (isSuccess, token, error) = await _authService.RegisterAsync(model);
+        if (!isSuccess)
         {
+            ModelState.AddModelError(string.Empty, error ?? "Registration failed.");
             return View(model);
         }
 
-        var result = await _authService.RegisterAsync(model);
-        if (!result.IsSuccess)
+        Response.Cookies.Append("glms_auth", token!, new CookieOptions
         {
-            ModelState.AddModelError(string.Empty, result.ErrorMessage);
-            return View(model);
-        }
+            HttpOnly = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddDays(7)
+        });
 
-        Response.Cookies.Append("glms_auth", result.Token, new CookieOptions { HttpOnly = true, Expires = DateTimeOffset.UtcNow.AddDays(7) });
         return RedirectToAction("Index", "Home");
     }
 
@@ -52,24 +56,28 @@ public class AuthController(IAuthService authService) : Controller
         return View();
     }
 
-    // POST /Auth/Login -> login user and issue auth cookie
+    // POST /Auth/Login -> authenticate via API and issue auth cookie
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(AuthViewModel model)
     {
         if (!ModelState.IsValid)
+            return View(model);
+
+        var (isSuccess, token, error) = await _authService.LoginAsync(model);
+        if (!isSuccess)
         {
+            ModelState.AddModelError(string.Empty, error ?? "Login failed.");
             return View(model);
         }
 
-        var result = await _authService.LoginAsync(model);
-        if (!result.IsSuccess)
+        Response.Cookies.Append("glms_auth", token!, new CookieOptions
         {
-            ModelState.AddModelError(string.Empty, result.ErrorMessage);
-            return View(model);
-        }
+            HttpOnly = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddDays(7)
+        });
 
-        Response.Cookies.Append("glms_auth", result.Token, new CookieOptions { HttpOnly = true, Expires = DateTimeOffset.UtcNow.AddDays(7) });
         return RedirectToAction("Index", "Home");
     }
 

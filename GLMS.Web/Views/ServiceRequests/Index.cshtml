@@ -6,9 +6,12 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Service Requests</h2>
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Service Request
-    </a>
+    @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Service Request
+        </a>
+    }
 </div>
 
 @if (!Model.Any())
@@ -55,14 +58,17 @@ else
                            title="Details" aria-label="View service request details">
                             <i class="bi bi-eye" aria-hidden="true"></i>
                         </a>
-                        <a asp-action="Edit" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-secondary"
-                           title="Edit" aria-label="Edit service request">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </a>
-                        <a asp-action="Delete" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-danger"
-                           title="Delete" aria-label="Delete service request">
-                            <i class="bi bi-trash3" aria-hidden="true"></i>
-                        </a>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-secondary"
+                               title="Edit" aria-label="Edit service request">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-danger"
+                               title="Delete" aria-label="Delete service request">
+                                <i class="bi bi-trash3" aria-hidden="true"></i>
+                            </a>
+                        }
                     </td>
                 </tr>
             }

@@ -23,8 +23,9 @@ public class ContractFormViewModel
     public string Name { get; set; } = string.Empty;
 
     // Foreign key —> bound to ClientOptions dropdown
-    [Range(1, int.MaxValue, ErrorMessage = "Please select a client.")]
-    public int ClientId { get; set; }
+    // int? so null -> "" which matches the DropDownListFor optionLabel and shows the placeholder
+    [Required(ErrorMessage = "Please select a client.")]
+    public int? ClientId { get; set; }
 
     public DateTime StartDate { get; set; } = DateTime.Today;
     public DateTime EndDate { get; set; } = DateTime.Today.AddYears(1);

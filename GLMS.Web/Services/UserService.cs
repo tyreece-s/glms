@@ -1,15 +1,76 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using GLMS.Web.Models;
-using GLMS.Web.Repositories;
 
 namespace GLMS.Web.Services;
 
-// Service for managing user-related operations, such as adding a new user and retrieving a user by their Firebase UUID.
-
-public class UserService(IUserRepository repo) : IUserService
+/*
+UserService:
+-> HttpClient wrapper for /api/users/* endpoints
+-> Role assignment used by admin; profile read used for role-based UI redirects (JeremyLikness, 2026)
+*/
+public class UserService(HttpClient http) : IUserService
 {
-    private readonly IUserRepository _repo = repo;
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
 
-    public Task AddAsync(User user) => _repo.AddAsync(user);
+    public async Task<List<UserModel>> GetAllAsync()
+    {
+        try
+        {
+            return await http.GetFromJsonAsync<List<UserModel>>("/api/users", _json) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            return [];
+        }
+    }
 
-    public Task<User?> GetByFirebaseUuidAsync(string firebaseUuid) => _repo.GetByFirebaseUuidAsync(firebaseUuid);
+    public async Task<UserModel?> GetProfileAsync()
+    {
+        try
+        {
+            var response = await http.GetAsync("/api/users/profile");
+            if (!response.IsSuccessStatusCode) return null;
+            return await response.Content.ReadFromJsonAsync<UserModel>(_json);
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<string?> AssignRoleAsync(int id, string role, int? clientId)
+    {
+        try
+        {
+            var response = await http.PatchAsJsonAsync(
+                $"/api/users/{id}/role",
+                new { Role = role, ClientId = clientId },
+                _json);
+
+            return response.IsSuccessStatusCode ? null : await ReadErrorAsync(response);
+        }
+        catch (HttpRequestException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<ErrorBody>(_json);
+            return body?.Error ?? response.ReasonPhrase ?? "An unexpected error occurred.";
+        }
+        catch
+        {
+            return response.ReasonPhrase ?? "An unexpected error occurred.";
+        }
+    }
+
+    private record ErrorBody(string? Error);
 }

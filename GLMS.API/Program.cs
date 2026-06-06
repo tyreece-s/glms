@@ -15,9 +15,13 @@ Env.Load(); // load env vars from .env (tonerdo, 2024)
 var builder = WebApplication.CreateBuilder(args);
 
 // REST API controllers — JsonStringEnumConverter so enum DTOs accept "Manager" not just 1 (gewarren, 2025)
+// IgnoreCycles breaks the Contract -> Client -> Contracts -> Contract back-reference loop (gewarren, 2025)
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
-        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+    {
+        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        o.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    });
 
 // Swagger / OpenAPI (RicoSuter, 2023)
 builder.Services.AddEndpointsApiExplorer();

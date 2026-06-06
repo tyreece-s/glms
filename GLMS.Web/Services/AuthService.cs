@@ -1,93 +1,80 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using Firebase.Auth;
-using GLMS.Web.DTOs;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using GLMS.Web.ViewModels;
-using GLMS.Web.Utils;
-using Microsoft.IdentityModel.Tokens;
-using Newtonsoft.Json;
 
 namespace GLMS.Web.Services;
 
-// Service for handling authentication operations (register/login) using Firebase for authentication and JWT for session management. (Google, 2019) (Nuget.org, 2024) (damienbod, 2025)
-
-public class AuthService(IUserService users) : IAuthService
+/*
+AuthService:
+-> HttpClient wrapper for POST /api/auth/login and POST /api/auth/register
+-> No Bearer header needed —> auth endpoints are [AllowAnonymous] on the API (JeremyLikness, 2026)
+*/
+public class AuthService(HttpClient http) : IAuthService
 {
-    private readonly IUserService _users = users;
-
-    // Registers a new user with Firebase and creates a local user profile in the database. Returns an AuthOperationResult indicating success/failure and the JWT token if successful.
-    public async Task<AuthOperationResult> RegisterAsync(AuthViewModel model)
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
     {
-        var auth = new FirebaseAuthProvider(new FirebaseConfig(Environment.GetEnvironmentVariable("FIREBASE_API_KEY")));
+        Converters = { new JsonStringEnumConverter() }
+    };
 
+    public async Task<(bool IsSuccess, string? Token, string? Error)> LoginAsync(AuthViewModel model)
+    {
         try
         {
-            await auth.CreateUserWithEmailAndPasswordAsync(model.Email, model.Password); // (Nuget.org, 2024)
-            var authLink = await auth.SignInWithEmailAndPasswordAsync(model.Email, model.Password);
+            var response = await http.PostAsJsonAsync(
+                "/api/auth/login",
+                new { model.Email, model.Password },
+                _json);
 
-            var user = new Models.User
+            if (response.IsSuccessStatusCode)
             {
-                Name = model.Name,
-                Username = model.Username,
-                Email = model.Email,
-                FirebaseUuid = authLink.User.LocalId
-            };
-
-            await _users.AddAsync(user);
-
-            var token = BuildJwtToken(user); // build JWT token for the newly registered user
-            return AuthOperationResult.Success(token);
-        }
-        catch (FirebaseAuthException ex)
-        {
-            AuthLogger.Instance.LogError(ex.Message);
-            var error = JsonConvert.DeserializeObject<FirebaseErrorModel>(ex.ResponseData);
-            return AuthOperationResult.Failure(error?.error?.message ?? "Registration failed");
-        }
-    }
-
-    // Logs in a user by validating credentials with Firebase, checking for a corresponding local user profile, and returning an AuthOperationResult with the JWT token if successful.
-    public async Task<AuthOperationResult> LoginAsync(AuthViewModel model)
-    {
-        var auth = new FirebaseAuthProvider(new FirebaseConfig(Environment.GetEnvironmentVariable("FIREBASE_API_KEY")));
-
-        try
-        {
-            var authLink = await auth.SignInWithEmailAndPasswordAsync(model.Email, model.Password); // (Nuget.org, 2024)
-            var user = await _users.GetByFirebaseUuidAsync(authLink.User.LocalId);
-
-            if (user is null)
-            {
-                AuthLogger.Instance.LogError($"Authenticated Firebase user missing local profile. FirebaseUuid={authLink.User.LocalId}");
-                return AuthOperationResult.Failure("Invalid email or password");
+                var body = await response.Content.ReadFromJsonAsync<TokenResponse>(_json);
+                return (true, body?.Token, null);
             }
 
-            var token = BuildJwtToken(user);
-            return AuthOperationResult.Success(token);
+            return (false, null, await ReadErrorAsync(response));
         }
-        catch (FirebaseAuthException ex)
+        catch (HttpRequestException ex)
         {
-            AuthLogger.Instance.LogError(ex.Message);
-            return AuthOperationResult.Failure("Invalid email or password");
+            return (false, null, ex.Message);
         }
     }
 
-    // Helper method to build a JWT token for an authenticated user. The token includes claims for the user's Firebase UUID, email, and username, and is signed using a symmetric key. (damienbod, 2025)
-    private static string BuildJwtToken(GLMS.Web.Models.User user)
+    public async Task<(bool IsSuccess, string? Token, string? Error)> RegisterAsync(AuthViewModel model)
     {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("JWT_KEY")!));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, user.FirebaseUuid),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Name, user.Username)
-            ],
-            expires: DateTime.UtcNow.AddDays(7),
-            signingCredentials: creds);
+        try
+        {
+            var response = await http.PostAsJsonAsync(
+                "/api/auth/register",
+                new { model.Email, model.Password, model.Name, model.Username },
+                _json);
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+            if (response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadFromJsonAsync<TokenResponse>(_json);
+                return (true, body?.Token, null);
+            }
+
+            return (false, null, await ReadErrorAsync(response));
+        }
+        catch (HttpRequestException ex)
+        {
+            return (false, null, ex.Message);
+        }
     }
+
+    private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<ErrorBody>(_json);
+            return body?.Error ?? response.ReasonPhrase ?? "An unexpected error occurred.";
+        }
+        catch
+        {
+            return response.ReasonPhrase ?? "An unexpected error occurred.";
+        }
+    }
+
+    private record TokenResponse(string? Token);
+    private record ErrorBody(string? Error);
 }

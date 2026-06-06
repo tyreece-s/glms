@@ -1,214 +1,158 @@
-using GLMS.Web.DTOs;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using GLMS.Web.Models;
 using GLMS.Web.Models.Enums;
-using GLMS.Web.Patterns.State;
-using GLMS.Web.Patterns.Strategy;
-using GLMS.Web.Patterns.Validation;
-using GLMS.Web.Repositories;
 
 namespace GLMS.Web.Services;
 
 /*
-ServiceRequest Service:
--> The orchestratration point where every pattern in the system meets.
--> Receives IEnumerable<IValidationHandler> and IEnumerable<ICurrencyConversionStrategy> via DI.
-   Program.cs is the only file that knows which handlers and strategies exist — nothing is named here (gewarren, 2026a)
--> CoR chain built dynamically from the handler list in BuildChain() — chain order matches DI registration order (Djokic, 2024).
--> Strategy resolved at runtime via dictionary keyed on CurrencyCode — O(1) lookup, no switch statement (Refactoring Guru, 2014a).
-   Adding a new currency = one new strategy class + one DI line, nothing here changes (Refactoring Guru, n.d.).
--> ContractStatusHandler calls IContractState.CanCreateServiceRequest() — CoR delegates
-   the status decision to the State Pattern (Khan, 2023)
--> Exchange rate fetched via IExchangeRateProvider — CachedExchangeRateProvider handles caching and stale
-   fallback transparently before this service sees the result (Barbieri, 2024)
+ServiceRequestService:
+-> HttpClient wrapper for all /api/servicerequests/* endpoints
+-> Create and Update use multipart/form-data to carry the optional PDF attachment (jongalloway, 2022)
 */
-
-public class ServiceRequestService(
-    IServiceRequestRepository serviceRequestRepo,
-    IContractRepository contractRepo,
-    IExchangeRateProvider rateProvider,
-    IEnumerable<ICurrencyConversionStrategy> strategies,
-    IEnumerable<IValidationHandler> handlers,
-    ILogger<ServiceRequestService> logger,
-    IFileStorageService fileStorage) : IServiceRequestService
+public class ServiceRequestService(HttpClient http) : IServiceRequestService
 {
-    private readonly IServiceRequestRepository _serviceRequestRepo = serviceRequestRepo;
-    private readonly IContractRepository _contractRepo = contractRepo;
-    private readonly IExchangeRateProvider _rateProvider = rateProvider;
-    private readonly ILogger<ServiceRequestService> _logger = logger; // for logging exchange rate fetches and errors (gewarren, 2026b)
-    private readonly IFileStorageService _fileStorage = fileStorage;
-
-    // Create a dictionary of strategies for O(1) lookup by currency code
-    private readonly Dictionary<string, ICurrencyConversionStrategy> _strategies =
-        strategies.ToDictionary(s => s.CurrencyCode);
-
-    // Handlers stored as list —> chain built per CreateAsync call via BuildChain()
-    private readonly List<IValidationHandler> _handlers = [.. handlers];
-
-    // Get all Service Requests
-    public Task<List<ServiceRequest>> GetAllAsync()
-    => _serviceRequestRepo.GetAllAsync();
-
-    // Return all service requests linked to a specific contract
-    public Task<List<ServiceRequest>> GetByContractIdAsync(int contractId)
-        => _serviceRequestRepo.GetByContractIdAsync(contractId);
-
-    // Get a single Service Request by Pk
-    public Task<ServiceRequest?> GetByIdAsync(int id)
-        => _serviceRequestRepo.GetByIdAsync(id);
-
-    // Creates a new service request from the provided DTO
-    public async Task<ValidationResult> CreateAsync(ServiceRequestDto dto)
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
     {
-        // 1 -> Load contract
-        var contract = await _contractRepo.GetByIdAsync(dto.ContractId);
+        Converters = { new JsonStringEnumConverter() }
+    };
 
-        // 2 -> Restore State via static factory
-        contract?.State = ContractStateFactory.Create(contract.Status);
-
-        // 3 -> Build a ValidationContext
-        var context = new ValidationContext
-        {
-            Request = dto,
-            Contract = contract
-        };
-
-        // 4 -> Build and run CoR chain
-        var head = BuildChain();
-        var validationResult = head.Handle(context);
-
-        // 5 -> If validation fails, return with error message
-        if (!validationResult.IsValid)
-            return validationResult;
-
-        // 6 -> Select strategy based on currency code in DTO
-        if (!_strategies.TryGetValue(dto.Currency.ToUpper(), out var strategy))
-            return new ValidationResult
-            {
-                IsValid = false,
-                ErrorMessage = $"Unsupported currency: {dto.Currency}. Supported: {string.Join(", ", _strategies.Keys)}."
-            };
-
-        // 7 -> Fetch live rate
-        // -> This catch only happens if both the API and cache are unavailable
-        decimal rate;
+    public async Task<List<ServiceRequest>> GetAllAsync()
+    {
         try
         {
-            rate = await _rateProvider.GetRateAsync(dto.Currency.ToUpper(), "ZAR");
+            return await http.GetFromJsonAsync<List<ServiceRequest>>("/api/servicerequests", _json) ?? [];
         }
-        catch (Exception ex)
+        catch (HttpRequestException)
         {
-            _logger.LogError(ex, "Exchange rate provider failed for {Currency}", dto.Currency);
-            return new ValidationResult
+            return [];
+        }
+    }
+
+    public async Task<ServiceRequest?> GetByIdAsync(int id)
+    {
+        try
+        {
+            var response = await http.GetAsync($"/api/servicerequests/{id}");
+            if (!response.IsSuccessStatusCode) return null;
+            return await response.Content.ReadFromJsonAsync<ServiceRequest>(_json);
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<(bool IsValid, string ErrorMessage)> CreateAsync(
+        int contractId, string description, decimal costAmount, string currency, IFormFile? file)
+    {
+        try
+        {
+            using var content = new MultipartFormDataContent
             {
-                IsValid = false,
-                ErrorMessage = "Currency conversion is temporarily unavailable. Please try again shortly."
+                { new StringContent(contractId.ToString()), "ContractId" },
+                { new StringContent(description), "Description" },
+                { new StringContent(costAmount.ToString("G")), "CostAmount" },
+                { new StringContent(currency), "Currency" }
             };
+
+            AppendFile(content, file);
+
+            var response = await http.PostAsync("/api/servicerequests", content);
+            if (response.IsSuccessStatusCode) return (true, string.Empty);
+            return (false, await ReadErrorAsync(response));
         }
-
-        // 8 -> Convert to ZAR using strategy
-        var costZar = strategy.Convert(dto.CostAmount, rate);
-
-        // Optional file handling 
-        // —> if a file was uploaded, saves it and stores the filenames
-        // if not, leaves null
-        string? storedFileName = null;
-        string? originalFileName = null;
-
-        // try save it if provided
-        if (dto.AttachedFile is not null)
+        catch (HttpRequestException ex)
         {
-            try
-            {
-                var fileResult = await _fileStorage.SaveAsync(dto.AttachedFile);
-                storedFileName = fileResult.StoredFileName;
-                originalFileName = fileResult.OriginalFileName;
-            }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-            {
-                return ValidationResult.Failure(ex.Message);
-            }
+            return (false, ex.Message);
         }
-
-        // 9 ->  Build entity and save
-        var serviceRequest = new ServiceRequest
-        {
-            ContractId = dto.ContractId,
-            Description = dto.Description,
-            CostOriginal = dto.CostAmount,
-            OriginalCurrency = dto.Currency.ToUpper(),
-            CostZar = costZar,
-            ExchangeRate = rate,
-            Status = ServiceRequestStatus.Pending,
-            CreatedAt = DateTime.UtcNow,
-            StoredFileName = storedFileName,
-            OriginalFileName = originalFileName
-        };
-
-        await _serviceRequestRepo.AddAsync(serviceRequest); // save to DB
-
-        _logger.LogInformation(
-            "ServiceRequest created for Contract {ContractId}: {Amount} {Currency} = {Zar} ZAR",
-            dto.ContractId, dto.CostAmount, dto.Currency, costZar); // log for debugging
-
-        // 10 -> Return success
-        return new ValidationResult { IsValid = true };
     }
 
-    // Updates an existing service request with new values and an optional new file upload if one was not uploaded
-    public async Task<ValidationResult> UpdateAsync(int id, string description, ServiceRequestStatus status, IFormFile? newFile)
+    public async Task<(bool IsValid, string ErrorMessage)> UpdateAsync(
+        int id, string description, ServiceRequestStatus status, IFormFile? file)
     {
-        var existing = await _serviceRequestRepo.GetByIdAsync(id);
-        if (existing is null)
-            return ValidationResult.Failure("Service request not found.");
-
-        existing.Description = description;
-        existing.Status = status;
-
-        if (newFile is not null && string.IsNullOrEmpty(existing.StoredFileName))
+        try
         {
-            try
+            using var content = new MultipartFormDataContent
             {
-                var fileResult = await _fileStorage.SaveAsync(newFile);
-                existing.StoredFileName = fileResult.StoredFileName;
-                existing.OriginalFileName = fileResult.OriginalFileName;
-            }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-            {
-                return ValidationResult.Failure(ex.Message);
-            }
+                { new StringContent(description), "Description" },
+                { new StringContent(status.ToString()), "Status" }
+            };
+
+            AppendFile(content, file);
+
+            var response = await http.PutAsync($"/api/servicerequests/{id}", content);
+            if (response.IsSuccessStatusCode) return (true, string.Empty);
+            return (false, await ReadErrorAsync(response));
         }
-
-        await _serviceRequestRepo.UpdateAsync(existing);
-        return ValidationResult.Success();
+        catch (HttpRequestException ex)
+        {
+            return (false, ex.Message);
+        }
     }
 
-    // Deletes a service request only when its Status is Pending. Cascades to the attached file on disk.
-    public async Task<ValidationResult> DeleteAsync(int id)
+    public async Task<(bool IsValid, string ErrorMessage)> DeleteAsync(int id)
     {
-        var serviceRequest = await _serviceRequestRepo.GetByIdAsync(id);
-        if (serviceRequest is null)
-            return ValidationResult.Failure("Service request not found.");
-
-        if (serviceRequest.Status != ServiceRequestStatus.Pending)
-            return ValidationResult.Failure(
-                $"Cannot delete service request — status is {serviceRequest.Status}. Only Pending requests can be deleted.");
-
-        if (serviceRequest.StoredFileName is not null)
-            _fileStorage.Delete(serviceRequest.StoredFileName);
-
-        await _serviceRequestRepo.DeleteAsync(id);
-        return ValidationResult.Success();
+        try
+        {
+            var response = await http.DeleteAsync($"/api/servicerequests/{id}");
+            if (response.IsSuccessStatusCode) return (true, string.Empty);
+            return (false, await ReadErrorAsync(response));
+        }
+        catch (HttpRequestException ex)
+        {
+            return (false, ex.Message);
+        }
     }
 
-    // Builds the CoR chain dynamically from registered handlers
-    // -> Links each handler to the next via SetNext()
-    // -> Returns the head i.e. first handler in the list
-    // -> Order determined by DI registration order in Program.cs (Djokic, 2024)
-    private IValidationHandler BuildChain()
+    public async Task<(byte[] Content, string ContentType, string FileName)?> DownloadAsync(int id)
     {
-        for (int i = 0; i < _handlers.Count - 1; i++)
-            _handlers[i].SetNext(_handlers[i + 1]);
+        try
+        {
+            var response = await http.GetAsync($"/api/servicerequests/{id}/download");
+            if (!response.IsSuccessStatusCode) return null;
 
-        return _handlers[0];
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/pdf";
+            var rawName = response.Content.Headers.ContentDisposition?.FileNameStar
+                ?? response.Content.Headers.ContentDisposition?.FileName
+                ?? "download.pdf";
+
+            return (bytes, contentType, rawName.Trim('"'));
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
     }
+
+    /* Copies file into a MemoryStream to avoid stream-disposal issues across async boundaries */
+    private static void AppendFile(MultipartFormDataContent content, IFormFile? file)
+    {
+        if (file is null || file.Length == 0) return;
+
+        var ms = new MemoryStream();
+        file.CopyTo(ms);
+        ms.Position = 0;
+
+        var fileContent = new ByteArrayContent(ms.ToArray());
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
+        content.Add(fileContent, "file", file.FileName);
+    }
+
+    private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<ErrorBody>(_json);
+            return body?.Error ?? response.ReasonPhrase ?? "An unexpected error occurred.";
+        }
+        catch
+        {
+            return response.ReasonPhrase ?? "An unexpected error occurred.";
+        }
+    }
+
+    private record ErrorBody(string? Error);
 }

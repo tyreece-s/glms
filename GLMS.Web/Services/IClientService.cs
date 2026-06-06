@@ -1,25 +1,18 @@
-using GLMS.Web.DTOs;
 using GLMS.Web.Models;
 
 namespace GLMS.Web.Services;
 
-/* 
-Service Interface for Client:
--> Defines the business logic layer for Client operations (tdykstra, 2024a).
--> Controllers depend on this abstraction and never on IClientRepository (tdykstra, 2024a).
--> Facilitates mocking in tests and TDD (Rahman, 2020).
--> Async methods to support non-blocking I/O operations accross the application (BillWagner, n.d.) 
+/*
+IClientService:
+-> Abstracts all /api/clients/* HTTP calls
+-> Returns typed model objects for reads and error strings/tuples for writes
 */
-
 public interface IClientService
 {
-    // All Client Operations
     Task<List<Client>> GetAllAsync();
     Task<Client?> GetByIdAsync(int id);
     Task<Client?> GetByIdWithContractsAsync(int id);
-    Task AddAsync(Client client);
-    Task UpdateAsync(Client client);
-
-    // Deletes a client only when they have zero contracts.
-    Task<ValidationResult> DeleteAsync(int id);
+    Task<string?> AddAsync(Client client);
+    Task<string?> UpdateAsync(int id, Client client);
+    Task<(bool IsValid, string ErrorMessage)> DeleteAsync(int id);
 }

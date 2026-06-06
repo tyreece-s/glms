@@ -1,7 +1,5 @@
-using GLMS.Web.DTOs;
-using GLMS.Web.Models.Enums;
-using GLMS.Web.Patterns.Strategy;
 using GLMS.Web.Services;
+using GLMS.Web.Models.Enums;
 using GLMS.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,27 +10,19 @@ namespace GLMS.Web.Controllers;
 /*
 ServiceRequestsController:
 -> Handles HTTP requests for Service Request actions
--> Uses ContractService to populate dropdowns
--> Uses FileStorageService to serve file downloads
+-> Delegates to IApiServiceRequestService — CoR and Strategy execute server-side in GLMS.API (Oussama Belhadi, 2025)
 */
 
 [Authorize]
 public class ServiceRequestsController(
     IServiceRequestService serviceRequests,
-    IContractService contracts,
-    IFileStorageService fileStorage,
-    IEnumerable<ICurrencyConversionStrategy> strategies) : Controller
+    IContractService contracts) : Controller
 {
     private readonly IServiceRequestService _serviceRequests = serviceRequests;
     private readonly IContractService _contracts = contracts; // injected to populate Contract dropdown on Create form (Oussama Belhadi, 2025)
-    private readonly IFileStorageService _fileStorage = fileStorage; // injected to build file responses for Download action (Oussama Belhadi, 2025)
-    private readonly List<string> _supportedCurrencies =
-    [
-        ..strategies
-            .Select(s => s.CurrencyCode.ToUpperInvariant())
-            .Distinct()
-            .OrderBy(c => c)
-    ];
+
+    // Supported currencies are fixed by the Strategy implementations in GLMS.API
+    private static readonly List<string> _supportedCurrencies = ["AED", "CNY", "EUR", "GBP", "USD"];
 
     // GET /ServiceRequests
     public async Task<IActionResult> Index()
@@ -52,19 +42,15 @@ public class ServiceRequestsController(
     // GET /ServiceRequests/Download/5
     public async Task<IActionResult> Download(int id)
     {
-        var request = await _serviceRequests.GetByIdAsync(id);
-
-        if (request is null) return NotFound();
-        if (request.StoredFileName is null) return NotFound();
-
-        var result = await _fileStorage.LoadAsync(request.StoredFileName, request.OriginalFileName!);
-
+        var result = await _serviceRequests.DownloadAsync(id);
         if (result is null) return NotFound();
 
-        return File(result.Content, result.ContentType, result.OriginalFileName);
+        // FileContentResult streams bytes to the browser (adegeo, n.d.)
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
     }
 
     // GET /ServiceRequests/Create?contractId=5
+    [Authorize(Roles = "Admin,Manager,Sales")]
     public async Task<IActionResult> Create(int? contractId)
     {
         var vm = new CreateServiceRequestViewModel();
@@ -78,6 +64,7 @@ public class ServiceRequestsController(
 
     // POST /ServiceRequests/Create
     [HttpPost]
+    [Authorize(Roles = "Admin,Manager,Sales")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateServiceRequestViewModel vm)
     {
@@ -89,16 +76,12 @@ public class ServiceRequestsController(
             return View(vm);
         }
 
-        var dto = new ServiceRequestDto
-        {
-            ContractId = vm.ContractId,
-            Description = vm.Description,
-            CostAmount = vm.CostAmount,
-            Currency = vm.Currency,
-            AttachedFile = vm.AttachedFile
-        };
-
-        var result = await _serviceRequests.CreateAsync(dto);
+        var result = await _serviceRequests.CreateAsync(
+            vm.ContractId!.Value,
+            vm.Description,
+            vm.CostAmount,
+            vm.Currency,
+            vm.AttachedFile);
 
         if (!result.IsValid)
         {
@@ -111,6 +94,7 @@ public class ServiceRequestsController(
     }
 
     // GET /ServiceRequests/Edit/5
+    [Authorize(Roles = "Admin,Manager,Sales")]
     public async Task<IActionResult> Edit(int id)
     {
         var sr = await _serviceRequests.GetByIdAsync(id);
@@ -137,6 +121,7 @@ public class ServiceRequestsController(
 
     // POST /ServiceRequests/Edit/5
     [HttpPost]
+    [Authorize(Roles = "Admin,Manager,Sales")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, EditServiceRequestViewModel vm)
     {
@@ -187,6 +172,7 @@ public class ServiceRequestsController(
     }
 
     // GET /ServiceRequests/Delete/5
+    [Authorize(Roles = "Admin,Manager,Sales")]
     public async Task<IActionResult> Delete(int id)
     {
         var request = await _serviceRequests.GetByIdAsync(id);
@@ -196,6 +182,7 @@ public class ServiceRequestsController(
 
     // POST /ServiceRequests/Delete/5
     [HttpPost, ActionName("Delete")]
+    [Authorize(Roles = "Admin,Manager,Sales")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
@@ -216,9 +203,7 @@ public class ServiceRequestsController(
     {
         var allContracts = await _contracts.GetAllAsync();
 
-        vm.ContractOptions = allContracts
-            .Select(c => new SelectListItem($"{c.Name} ({c.Status})", c.Id.ToString()))
-            .ToList();
+        vm.ContractOptions = [.. allContracts.Select(c => new SelectListItem($"{c.Name} ({c.Status})", c.Id.ToString()))];
 
         vm.CurrencyOptions = _supportedCurrencies
             .Select(code => new SelectListItem(code, code))

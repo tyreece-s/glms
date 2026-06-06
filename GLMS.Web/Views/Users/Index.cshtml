@@ -1,0 +1,74 @@
+@model List<GLMS.Web.Models.UserModel>
+
+@{
+    ViewData["Title"] = "Users";
+    var clientNames = ViewBag.ClientNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Users</h2>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No users found.</p>
+}
+else
+{
+    <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th><i class="bi bi-person me-1" aria-hidden="true"></i>Name</th>
+                <th><i class="bi bi-at me-1" aria-hidden="true"></i>Username</th>
+                <th><i class="bi bi-envelope me-1" aria-hidden="true"></i>Email</th>
+                <th><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Role</th>
+                <th><i class="bi bi-building me-1" aria-hidden="true"></i>Client</th>
+                <th><i class="bi bi-sliders me-1" aria-hidden="true"></i>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model)
+            {
+                <tr>
+                    <td>@user.Name</td>
+                    <td>@user.Username</td>
+                    <td>@user.Email</td>
+                    <td>
+                        @{
+                            var badgeClass = user.Role switch
+                            {
+                                "Admin"      => "text-bg-danger",
+                                "Manager"    => "text-bg-warning",
+                                "Sales"      => "text-bg-primary",
+                                "Client"     => "text-bg-info",
+                                "Unassigned" => "text-bg-secondary",
+                                _            => "text-bg-light border"
+                            };
+                        }
+                        <span class="badge @badgeClass">@user.Role</span>
+                    </td>
+                    <td>
+                        @if (user.ClientId.HasValue && clientNames.TryGetValue(user.ClientId.Value, out var clientName))
+                        {
+                            @clientName
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary"
+                           title="Details" aria-label="View user details">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </a>
+                        <a asp-action="AssignRole" asp-route-id="@user.Id" class="btn btn-sm btn-outline-secondary"
+                           title="Assign Role" aria-label="Assign role to user">
+                            <i class="bi bi-shield-check" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

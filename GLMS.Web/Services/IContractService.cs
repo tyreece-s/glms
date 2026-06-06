@@ -1,41 +1,22 @@
 using GLMS.Web.Models;
 using GLMS.Web.Models.Enums;
-using GLMS.Web.DTOs;
 
 namespace GLMS.Web.Services;
 
-/* 
-Service Interface for Contract:
--> Defines the business logic layer for Contract operations (tdykstra, 2024a).
--> Any Contract returned here has its State property set via ContractStateFactory (Emre Berk Göğer, 2025)
+/*
+IContractService:
+-> Abstracts all /api/contracts/* HTTP calls
+-> File upload and download go through the API —> no local file system access in GLMS.Web
 */
-
 public interface IContractService
 {
-    // Returns all contracts
     Task<List<Contract>> GetAllAsync();
-
-    // Returns a single contract by Pk
     Task<Contract?> GetByIdAsync(int id);
-
-    // Returns a single contract by Pk with its related Client
     Task<Contract?> GetByIdWithClientAsync(int id);
-
-    // Adds a new contract and optionally saves an attached PDF file
-    Task<ValidationResult> AddAsync(Contract contract, IFormFile? file = null);
-
-    // Updates an existing contract and optionally replaces its attached PDF file if not uploaded already
-    Task<ValidationResult> UpdateAsync(Contract contract, IFormFile? file = null);
-
-    // Updates only the status of a contract
-    Task<ValidationResult> UpdateStatusAsync(int id, ContractStatus newStatus);
-
-    // Deletes a contract only when it has zero service requests. Cascades to the attached PDF on disk.
-    Task<ValidationResult> DeleteAsync(int id);
-
-    // LINQ filter > any combination of status, start date, end date
+    Task<(bool IsValid, string ErrorMessage)> AddAsync(Contract contract, IFormFile? file);
+    Task<(bool IsValid, string ErrorMessage)> UpdateAsync(Contract contract, IFormFile? file);
+    Task<(bool IsValid, string ErrorMessage)> DeleteAsync(int id);
+    Task<bool> UpdateStatusAsync(int id, ContractStatus status);
     Task<List<Contract>> SearchAsync(ContractStatus? status, DateTime? from, DateTime? to);
-
-    // Validates that "from" date is before the "to" date for search filters
-    ValidationResult ValidateSearchRange(DateTime? from, DateTime? to);
+    Task<(byte[] Content, string ContentType, string FileName)?> DownloadAsync(int id);
 }

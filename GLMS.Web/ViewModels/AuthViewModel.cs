@@ -2,8 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace GLMS.Web.ViewModels;
 
-// ViewModel for authentication operations, containing properties for email, password, name, and username, along with validation attributes to ensure required fields and valid email format.
-
+// ViewModel for authentication operations (login and registration)
 public class AuthViewModel
 {
     [Required(ErrorMessage = "Email is required")]

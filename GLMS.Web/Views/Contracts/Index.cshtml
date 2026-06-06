@@ -12,9 +12,12 @@
         <a asp-action="Search" class="btn btn-outline-secondary me-2">
             <i class="bi bi-funnel me-1" aria-hidden="true"></i>Search / Filter
         </a>
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Contract
-        </a>
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Contract
+            </a>
+        }
     </div>
 </div>
 
@@ -45,24 +48,31 @@ else
                     <td>@c.Name</td>
                     <td>@(c.Client?.Name ?? $"Client #{c.ClientId}")</td>
                     <td>
-                        <form asp-action="UpdateStatus" asp-route-id="@c.Id" method="post"
-                              class="d-flex align-items-center gap-1">
-                            @Html.AntiForgeryToken()
-                            <select name="status" class="form-select form-select-sm" style="width:auto;"
-                                    onchange="this.form.submit()">
-                                @foreach (var s in Enum.GetValues<ContractStatus>())
-                                {
-                                    if (s == c.Status)
+                        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                        {
+                            <form asp-action="UpdateStatus" asp-route-id="@c.Id" method="post"
+                                  class="d-flex align-items-center gap-1">
+                                @Html.AntiForgeryToken()
+                                <select name="status" class="form-select form-select-sm" style="width:auto;"
+                                        onchange="this.form.submit()">
+                                    @foreach (var s in Enum.GetValues<ContractStatus>())
                                     {
-                                        <option value="@s" selected>@s</option>
+                                        if (s == c.Status)
+                                        {
+                                            <option value="@s" selected>@s</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@s">@s</option>
+                                        }
                                     }
-                                    else
-                                    {
-                                        <option value="@s">@s</option>
-                                    }
-                                }
-                            </select>
-                        </form>
+                                </select>
+                            </form>
+                        }
+                        else
+                        {
+                            <span>@c.Status</span>
+                        }
                     </td>
                     <td>@c.ServiceLevel</td>
                     <td>@c.StartDate.ToString("dd MMM yyyy")</td>
@@ -89,14 +99,17 @@ else
                            title="Details" aria-label="View contract details">
                             <i class="bi bi-eye" aria-hidden="true"></i>
                         </a>
-                        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary"
-                           title="Edit" aria-label="Edit contract">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </a>
-                        <a asp-action="Delete" asp-route-id="@c.Id" class="btn btn-sm btn-outline-danger"
-                           title="Delete" aria-label="Delete contract">
-                            <i class="bi bi-trash3" aria-hidden="true"></i>
-                        </a>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary"
+                               title="Edit" aria-label="Edit contract">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@c.Id" class="btn btn-sm btn-outline-danger"
+                               title="Delete" aria-label="Delete contract">
+                                <i class="bi bi-trash3" aria-hidden="true"></i>
+                            </a>
+                        }
                     </td>
                 </tr>
             }

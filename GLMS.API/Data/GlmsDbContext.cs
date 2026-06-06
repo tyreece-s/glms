@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using GLMS.API.Models;
-using GLMS.API.Enums;
 
 namespace GLMS.API.Data;
 

@@ -2,10 +2,14 @@ using GLMS.Web.Models;
 
 namespace GLMS.Web.Services;
 
-// Interface for user service that defines methods for adding a user and retrieving a user by their Firebase UUID. 
-
+/*
+IUserService:
+-> Abstracts /api/users/* HTTP calls
+-> Used for admin user management and profile retrieval
+*/
 public interface IUserService
 {
-    Task AddAsync(User user);
-    Task<User?> GetByFirebaseUuidAsync(string firebaseUuid);
+    Task<List<UserModel>> GetAllAsync();
+    Task<UserModel?> GetProfileAsync();
+    Task<string?> AssignRoleAsync(int id, string role, int? clientId);
 }

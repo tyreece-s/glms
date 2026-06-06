@@ -11,8 +11,9 @@ CreateServiceRequestViewModel:
 
 public class CreateServiceRequestViewModel
 {
+    // int? so null -> "" matches the DropDownListFor optionLabel and shows the placeholder
     [Required(ErrorMessage = "Please select a contract.")]
-    public int ContractId { get; set; }
+    public int? ContractId { get; set; }
 
     [Required(ErrorMessage = "Please enter a description.")]
     [MaxLength(500, ErrorMessage = "Description cannot exceed 500 characters.")]

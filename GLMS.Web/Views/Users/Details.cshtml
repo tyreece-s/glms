@@ -1,0 +1,49 @@
+@model GLMS.Web.Models.UserModel
+
+@{
+    ViewData["Title"] = "User Details";
+    var clientName = ViewBag.ClientName as string;
+}
+
+<h2>User Details</h2>
+<hr />
+
+<dl class="row">
+    <dt class="col-sm-3">Name</dt>
+    <dd class="col-sm-9">@Model.Name</dd>
+
+    <dt class="col-sm-3">Username</dt>
+    <dd class="col-sm-9">@Model.Username</dd>
+
+    <dt class="col-sm-3">Email</dt>
+    <dd class="col-sm-9">@Model.Email</dd>
+
+    <dt class="col-sm-3">Role</dt>
+    <dd class="col-sm-9">
+        @{
+            var badgeClass = Model.Role switch
+            {
+                "Admin"      => "text-bg-danger",
+                "Manager"    => "text-bg-warning",
+                "Sales"      => "text-bg-primary",
+                "Client"     => "text-bg-info",
+                "Unassigned" => "text-bg-secondary",
+                _            => "text-bg-light border"
+            };
+        }
+        <span class="badge @badgeClass">@Model.Role</span>
+    </dd>
+
+    @if (Model.Role == "Client")
+    {
+        <dt class="col-sm-3">Linked Client</dt>
+        <dd class="col-sm-9">@(clientName ?? "— not assigned —")</dd>
+    }
+</dl>
+
+<a asp-action="AssignRole" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+    <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Assign Role
+</a>
+<a asp-action="Index" class="btn btn-secondary ms-2">
+    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to List
+</a>

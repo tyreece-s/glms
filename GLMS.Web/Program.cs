@@ -1,12 +1,7 @@
 using DotNetEnv;
-using GLMS.Web.Data;
-using GLMS.Web.Patterns.Strategy;
-using GLMS.Web.Patterns.Validation;
-using GLMS.Web.Repositories;
 using GLMS.Web.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -14,56 +9,38 @@ Env.Load(); // load env vars from .env (tonerdo, 2024)
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
-// MVC setup
 builder.Services.AddControllersWithViews();
 
-// Sql Server Connection (AndriySvyryd, 2025)
-builder.Services.AddDbContext<GlmsDbContext>(options =>
-    options.UseSqlServer(Environment.GetEnvironmentVariable("SqlServerConnection")
-        ?? throw new InvalidOperationException("SqlServerConnection environment variable is not set in .env")));
+// IHttpContextAccessor lets BearerTokenHandler read the incoming cookie in DI (Microsoft, 2024)
+builder.Services.AddHttpContextAccessor();
 
-// Memory cache
-builder.Services.AddMemoryCache();
+// Attaches glms_auth cookie as Authorization: Bearer header on all outgoing API calls (Microsoft, 2024)
+builder.Services.AddTransient<BearerTokenHandler>();
 
-// Repositories
-builder.Services.AddScoped<IClientRepository, ClientRepository>();
-builder.Services.AddScoped<IContractRepository, ContractRepository>();
-builder.Services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
-builder.Services.AddScoped<IUserRepository, UserRepository>();
+var apiBaseUrl = Environment.GetEnvironmentVariable("ApiBaseUrl")
+    ?? throw new InvalidOperationException("ApiBaseUrl environment variable is not set in .env");
 
-// File storage
-builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+// Typed HttpClient registrations -> each service gets its own named client (Microsoft, 2024)
+builder.Services.AddHttpClient<IAuthService, AuthService>(c =>
+    c.BaseAddress = new Uri(apiBaseUrl));
 
-// Strategy Pattern -> exchange rate providers
-builder.Services.AddHttpClient<ExchangeRateApiProvider>();
-builder.Services.AddScoped<IExchangeRateProvider>(sp =>
-    new CachedExchangeRateProvider(
-        sp.GetRequiredService<ExchangeRateApiProvider>(),
-        sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(),
-        sp.GetRequiredService<ILogger<CachedExchangeRateProvider>>()));
+builder.Services.AddHttpClient<IClientService, ClientService>(c =>
+    c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<BearerTokenHandler>();
 
-// Strategy Pattern -> currency conversion
-builder.Services.AddScoped<ICurrencyConversionStrategy, UsdToZarStrategy>();
-builder.Services.AddScoped<ICurrencyConversionStrategy, EurToZarStrategy>();
-builder.Services.AddScoped<ICurrencyConversionStrategy, GbpToZarStrategy>();
-builder.Services.AddScoped<ICurrencyConversionStrategy, CnyToZarStrategy>();
-builder.Services.AddScoped<ICurrencyConversionStrategy, AedToZarStrategy>();
+builder.Services.AddHttpClient<IContractService, ContractService>(c =>
+    c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<BearerTokenHandler>();
 
-// Chain of Responsibility Pattern - contract status -> file validation -> cost validation
-builder.Services.AddTransient<IValidationHandler, ContractStatusHandler>();
-builder.Services.AddTransient<IValidationHandler, FileTypeHandler>();
-builder.Services.AddTransient<IValidationHandler, CostValidationHandler>();
+builder.Services.AddHttpClient<IServiceRequestService, ServiceRequestService>(c =>
+    c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<BearerTokenHandler>();
 
-// Services
-builder.Services.AddScoped<IClientService, ClientService>();
-builder.Services.AddScoped<IContractService, ContractService>();
-builder.Services.AddScoped<IServiceRequestService, ServiceRequestService>();
-builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddHttpClient<IUserService, UserService>(c =>
+    c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<BearerTokenHandler>();
 
-// Authentication setup using JWT and Firebase (Google, 2019) (Nuget.org, 2024) (damienbod, 2025)
+// JWT Bearer —> reads from glms_auth cookie and populates User claims for role-based UI (damienbod, 2025)
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -89,26 +66,30 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 ctx.HandleResponse();
                 ctx.Response.Redirect("/Auth/Login");
                 return Task.CompletedTask;
+            },
+            OnForbidden = ctx =>
+            {
+                ctx.Response.Redirect("/Home/PageNotFound");
+                return Task.CompletedTask;
             }
         };
     });
 
-// Authorization setup - require authentication by default for all controllers (except those with [AllowAnonymous]) (wadepickett, 2026)
+// All controllers require authentication unless marked [AllowAnonymous] (wadepickett, 2026)
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 });
 
-
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+app.UseStatusCodePagesWithReExecute("/Home/PageNotFound");
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
@@ -123,6 +104,5 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();
