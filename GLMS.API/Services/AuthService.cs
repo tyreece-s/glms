@@ -1,72 +1,70 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Firebase.Auth;
+using FirebaseAdmin.Auth;
 using GLMS.API.DTOs;
 using GLMS.API.ViewModels;
 using GLMS.API.Utils;
 using Microsoft.IdentityModel.Tokens;
-using Newtonsoft.Json;
 
 namespace GLMS.API.Services;
 
-// Service for handling authentication operations (register/login) using Firebase for authentication and JWT for session management. (Google, 2019) (Nuget.org, 2024) (damienbod, 2025)
+// Service for handling authentication operations (register/login) using Firebase for authentication and JWT for session management. (Google, 2019) (Google, 2024) (damienbod, 2025)
 
-public class AuthService(IUserService users) : IAuthService
+public class AuthService(IUserService users, IFirebaseAdminService firebase) : IAuthService
 {
     private readonly IUserService _users = users;
+    private readonly IFirebaseAdminService _firebase = firebase;
 
-    // Registers a new user with Firebase and creates a local user profile in the database. Returns an AuthOperationResult indicating success/failure and the JWT token if successful.
+    // Registers a new user via the Firebase Admin SDK, then creates a local profile and returns a signed JWT.
     public async Task<AuthOperationResult> RegisterAsync(AuthViewModel model)
     {
-        var auth = new FirebaseAuthProvider(new FirebaseConfig(Environment.GetEnvironmentVariable("FIREBASE_API_KEY")));
-
         try
         {
-            await auth.CreateUserWithEmailAndPasswordAsync(model.Email, model.Password); // (Nuget.org, 2024)
-            var authLink = await auth.SignInWithEmailAndPasswordAsync(model.Email, model.Password);
+            var uid = await _firebase.CreateUserAsync(model.Email, model.Password);
 
             var user = new Models.User
             {
                 Name = model.Name,
                 Username = model.Username,
                 Email = model.Email,
-                FirebaseUuid = authLink.User.LocalId
+                FirebaseUuid = uid
             };
 
             await _users.AddAsync(user);
-
-            var token = BuildJwtToken(user); // build JWT token for the newly registered user
-            return AuthOperationResult.Success(token);
+            var token = BuildJwtToken(user);
+            return AuthOperationResult.Success(token, user.Id, user.FirebaseUuid);
         }
         catch (FirebaseAuthException ex)
         {
             AuthLogger.Instance.LogError(ex.Message);
-            var error = JsonConvert.DeserializeObject<FirebaseErrorModel>(ex.ResponseData);
-            return AuthOperationResult.Failure(error?.error?.message ?? "Registration failed");
+            return AuthOperationResult.Failure(ex.AuthErrorCode?.ToString() ?? "Registration failed");
+        }
+        catch (Exception ex)
+        {
+            AuthLogger.Instance.LogError(ex.Message);
+            return AuthOperationResult.Failure("Registration failed");
         }
     }
 
-    // Logs in a user by validating credentials with Firebase, checking for a corresponding local user profile, and returning an AuthOperationResult with the JWT token if successful.
+    // Validates credentials via the Firebase REST API, resolves the local profile, and returns a signed JWT.
     public async Task<AuthOperationResult> LoginAsync(AuthViewModel model)
     {
-        var auth = new FirebaseAuthProvider(new FirebaseConfig(Environment.GetEnvironmentVariable("FIREBASE_API_KEY")));
-
         try
         {
-            var authLink = await auth.SignInWithEmailAndPasswordAsync(model.Email, model.Password); // (Nuget.org, 2024)
-            var user = await _users.GetByFirebaseUuidAsync(authLink.User.LocalId);
+            var uid = await _firebase.SignInAsync(model.Email, model.Password);
+            var user = await _users.GetByFirebaseUuidAsync(uid);
 
             if (user is null)
             {
-                AuthLogger.Instance.LogError($"Authenticated Firebase user missing local profile. FirebaseUuid={authLink.User.LocalId}");
+                AuthLogger.Instance.LogError($"Authenticated Firebase user missing local profile. FirebaseUuid={uid}");
                 return AuthOperationResult.Failure("Invalid email or password");
             }
 
             var token = BuildJwtToken(user);
-            return AuthOperationResult.Success(token);
+            return AuthOperationResult.Success(token, user.Id, user.FirebaseUuid);
         }
-        catch (FirebaseAuthException ex)
+        catch (Exception ex)
         {
             AuthLogger.Instance.LogError(ex.Message);
             return AuthOperationResult.Failure("Invalid email or password");

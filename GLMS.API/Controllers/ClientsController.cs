@@ -14,21 +14,32 @@ ClientsController (API):
 
 [ApiController]
 [Route("api/clients")]
+[Produces("application/json")]
 public class ClientsController(IClientService clients) : ControllerBase
 {
     private readonly IClientService _clients = clients;
 
-    // GET /api/clients —> list all clients -> 200 OK
+    /// <summary>Retrieve all clients.</summary>
+    /// <returns>Array of client records.</returns>
     [HttpGet]
     [Authorize(Policy = "SalesOrAbove")]
+    [ProducesResponseType(typeof(IEnumerable<Client>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _clients.GetAllAsync());
     }
 
-    // GET /api/clients/{id} -> single client with their contracts -> 200 OK | 404 Not Found
+    /// <summary>Retrieve a single client by ID including their associated contracts.</summary>
+    /// <param name="id">The client identifier.</param>
+    /// <returns>The client record with contracts, or 404 if not found.</returns>
     [HttpGet("{id:int}")]
     [Authorize(Policy = "SalesOrAbove")]
+    [ProducesResponseType(typeof(Client), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(int id)
     {
         var client = await _clients.GetByIdWithContractsAsync(id);
@@ -36,9 +47,15 @@ public class ClientsController(IClientService clients) : ControllerBase
         return Ok(client);
     }
 
-    // POST /api/clients —> create a new client -> 201 Created | 400 Bad Request
+    /// <summary>Create a new client.</summary>
+    /// <param name="dto">Client name, email, phone, address, and region.</param>
+    /// <returns>The created client with its assigned ID.</returns>
     [HttpPost]
     [Authorize(Policy = "ManagerOrAbove")]
+    [ProducesResponseType(typeof(Client), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Create(ClientDto dto)
     {
         if (!ModelState.IsValid) // validates the model based on data annotations e.g. [Required] etc. (tdykstra, 2025b)
@@ -57,9 +74,16 @@ public class ClientsController(IClientService clients) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = client.Id }, client);
     }
 
-    // PUT /api/clients/{id} —> update an existing client -> 204 No Content | 400 Bad Request | 404 Not Found
+    /// <summary>Update an existing client's details.</summary>
+    /// <param name="id">The client identifier.</param>
+    /// <param name="dto">Updated client fields.</param>
     [HttpPut("{id:int}")]
     [Authorize(Policy = "ManagerOrAbove")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, ClientDto dto)
     {
         if (!ModelState.IsValid)
@@ -78,11 +102,20 @@ public class ClientsController(IClientService clients) : ControllerBase
         return NoContent();
     }
 
-    // DELETE /api/clients/{id} —> confirmed deletion -> 204 No Content | 409 Conflict (client has contracts)
+    /// <summary>Delete a client. Fails with 409 if the client still has contracts — delete those first.</summary>
+    /// <param name="id">The client identifier.</param>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = "ManagerOrAbove")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
+        var existing = await _clients.GetByIdAsync(id);
+        if (existing is null) return NotFound();
+
         var result = await _clients.DeleteAsync(id);
         if (!result.IsValid)
             return Conflict(new { error = result.ErrorMessage });

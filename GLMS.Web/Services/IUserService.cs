@@ -12,4 +12,5 @@ public interface IUserService
     Task<List<UserModel>> GetAllAsync();
     Task<UserModel?> GetProfileAsync();
     Task<string?> AssignRoleAsync(int id, string role, int? clientId);
+    Task<string?> DeleteAsync(int id);
 }

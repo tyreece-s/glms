@@ -59,6 +59,19 @@ public class UserService(HttpClient http) : IUserService
         }
     }
 
+    public async Task<string?> DeleteAsync(int id)
+    {
+        try
+        {
+            var response = await http.DeleteAsync($"/api/users/{id}");
+            return response.IsSuccessStatusCode ? null : await ReadErrorAsync(response);
+        }
+        catch (HttpRequestException ex)
+        {
+            return ex.Message;
+        }
+    }
+
     private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
     {
         try

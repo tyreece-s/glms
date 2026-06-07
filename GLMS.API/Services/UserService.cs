@@ -33,4 +33,6 @@ public class UserService(IUserRepository repo) : IUserService
         user.ClientId = clientId;
         await _repo.UpdateAsync(user);
     }
+
+    public Task DeleteAsync(int id) => _repo.DeleteAsync(id);
 }

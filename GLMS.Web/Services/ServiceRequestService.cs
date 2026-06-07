@@ -138,7 +138,7 @@ public class ServiceRequestService(HttpClient http) : IServiceRequestService
 
         var fileContent = new ByteArrayContent(ms.ToArray());
         fileContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
-        content.Add(fileContent, "file", file.FileName);
+        content.Add(fileContent, "AttachedFile", file.FileName);
     }
 
     private static async Task<string> ReadErrorAsync(HttpResponseMessage response)

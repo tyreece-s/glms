@@ -11,9 +11,10 @@ Concrete implementation of IClientService:
 -> Business logic can be swapped or expanded here without affecting controllers or repositories (Kaan Celiker, 2024).
 */
 
-public class ClientService(IClientRepository repo) : IClientService
+public class ClientService(IClientRepository repo, IUserRepository users) : IClientService
 {
     private readonly IClientRepository _repo = repo; // instance of repository injected via constructor
+    private readonly IUserRepository _users = users; // checked before deletion to prevent orphaned user profiles
 
     // All Client Operations delegated to repository
     public Task<List<Client>> GetAllAsync() => _repo.GetAllAsync();
@@ -25,7 +26,7 @@ public class ClientService(IClientRepository repo) : IClientService
 
     public Task UpdateAsync(Client client) => _repo.UpdateAsync(client);
 
-    // Cannot delete a client if they have any contracts. ValidationResult returned to controller to render failure on Delete view.
+    // Cannot delete a client if they have any contracts or a linked user profile. ValidationResult returned to controller to render failure on Delete view.
     public async Task<ValidationResult> DeleteAsync(int id)
     {
         var client = await _repo.GetByIdWithContractsAsync(id);
@@ -35,6 +36,12 @@ public class ClientService(IClientRepository repo) : IClientService
         if (client.Contracts.Any())
             return ValidationResult.Failure(
                 $"Cannot delete client — they have {client.Contracts.Count} contract(s). Delete those first.");
+
+        /* Prevent deletion when a user account is scoped to this client — removing the client would leave that user with a dangling ClientId */
+        var linkedUser = await _users.GetByClientIdAsync(id);
+        if (linkedUser is not null)
+            return ValidationResult.Failure(
+                "Cannot delete client — a user account is linked to this client. Remove or reassign that user first.");
 
         await _repo.DeleteAsync(id);
         return ValidationResult.Success();

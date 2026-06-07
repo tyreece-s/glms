@@ -91,6 +91,33 @@ public class UsersController(IUserService users, IClientService clients) : Contr
         return RedirectToAction(nameof(Index));
     }
 
+    // GET /Users/Delete/5
+    public async Task<IActionResult> Delete(int id)
+    {
+        var all = await _users.GetAllAsync();
+        var user = all.FirstOrDefault(u => u.Id == id);
+        if (user is null) return NotFound();
+        return View(user);
+    }
+
+    // POST /Users/Delete/5
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var error = await _users.DeleteAsync(id);
+        if (error is not null)
+        {
+            var all = await _users.GetAllAsync();
+            var user = all.FirstOrDefault(u => u.Id == id);
+            if (user is null) return NotFound();
+            ModelState.AddModelError(string.Empty, error);
+            return View(user);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     private static readonly string[] _roles = ["Admin", "Manager", "Sales", "Client", "Unassigned"];
 
     private async Task PopulateDropdowns(AssignRoleViewModel vm)

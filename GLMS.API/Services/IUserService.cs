@@ -13,4 +13,5 @@ public interface IUserService
     Task<User?> GetByIdAsync(int id);
     Task UpdateRoleAsync(int id, UserRole newRole);
     Task AssignClientAsync(int id, int? clientId);
+    Task DeleteAsync(int id);
 }

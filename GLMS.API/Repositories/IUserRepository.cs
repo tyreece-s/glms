@@ -10,5 +10,6 @@ public interface IUserRepository
     Task<List<User>> GetAllAsync();
     Task<User?> GetByIdAsync(int id);
     Task UpdateAsync(User user);
+    Task DeleteAsync(int id);
     Task<User?> GetByClientIdAsync(int clientId);
 }

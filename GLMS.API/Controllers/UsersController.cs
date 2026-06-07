@@ -16,13 +16,19 @@ UsersController (API):
 
 [ApiController]
 [Route("api/users")]
-public class UsersController(IUserService users) : ControllerBase
+[Produces("application/json")]
+public class UsersController(IUserService users, IFirebaseAdminService firebase) : ControllerBase
 {
     private readonly IUserService _users = users;
+    private readonly IFirebaseAdminService _firebase = firebase;
 
-    // GET /api/users —> list all users -> 200 OK
+    /// <summary>Retrieve all registered users. Admin only.</summary>
+    /// <returns>Array of user records.</returns>
     [HttpGet]
     [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(IEnumerable<UserDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAll()
     {
         var all = await _users.GetAllAsync();
@@ -38,10 +44,14 @@ public class UsersController(IUserService users) : ControllerBase
         return Ok(dtos);
     }
 
-    // GET /api/users/profile -> details of the currently authenticated user -> 200 OK | 401 Unauthorized | 404 Not Found
+    /// <summary>Retrieve the profile of the currently authenticated user. Accessible to all authenticated users including Unassigned.</summary>
+    /// <returns>The caller's user record, or 404 if no local profile exists for the JWT subject.</returns>
     // -> [Authorize] rather than a named policy so Unassigned users can read their own profile (MVC needs it for the holding-page redirect)
     [HttpGet("profile")]
     [Authorize]
+    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Profile()
     {
         var firebaseUuid = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -61,9 +71,16 @@ public class UsersController(IUserService users) : ControllerBase
         });
     }
 
-    // PATCH /api/users/{id}/role -> assign a role and optionally link a ClientId -> 204 No Content | 400 Bad Request | 404 Not Found
+    /// <summary>Assign a role to a user. When assigning the Client role, a ClientId must be provided to scope that user's data access.</summary>
+    /// <param name="id">The user identifier.</param>
+    /// <param name="dto">Target role and optional ClientId (required when role is Client).</param>
     [HttpPatch("{id:int}/role")]
     [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> AssignRole(int id, AssignRoleDto dto)
     {
         if (!ModelState.IsValid) // validates the model based on data annotations e.g. [Required] etc. (tdykstra, 2025b)
@@ -79,6 +96,25 @@ public class UsersController(IUserService users) : ControllerBase
         await _users.UpdateRoleAsync(id, dto.Role);
         await _users.AssignClientAsync(id, dto.Role == UserRole.Client ? dto.ClientId : null);
 
+        return NoContent();
+    }
+
+    /// <summary>Delete a user's local database profile and their Firebase account. Admin only.</summary>
+    /// <param name="id">The user identifier.</param>
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var user = await _users.GetByIdAsync(id);
+        if (user is null) return NotFound();
+
+        /* Remove Firebase account first so orphan accounts cannot accumulate in CI/CD runs */
+        await _firebase.DeleteUserAsync(user.FirebaseUuid);
+        await _users.DeleteAsync(id);
         return NoContent();
     }
 }

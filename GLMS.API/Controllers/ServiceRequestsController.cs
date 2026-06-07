@@ -15,6 +15,7 @@ ServiceRequestsController (API):
 
 [ApiController]
 [Route("api/servicerequests")]
+[Produces("application/json")]
 public class ServiceRequestsController(
     IServiceRequestService serviceRequests,
     IContractService contracts,
@@ -34,9 +35,13 @@ public class ServiceRequestsController(
         return int.TryParse(raw, out var id) ? id : null;
     }
 
-    // GET /api/servicerequests -> list all service requests -> 200 OK
+    /// <summary>Retrieve all service requests. Client-role callers receive only requests on their own contracts.</summary>
+    /// <returns>Array of service request records.</returns>
     [HttpGet]
     [Authorize(Policy = "Assigned")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAll()
     {
         /* Client role -> only their own service requests */
@@ -50,9 +55,15 @@ public class ServiceRequestsController(
         return Ok(await _serviceRequests.GetAllAsync());
     }
 
-    // GET /api/servicerequests/{id} -> single service request -> 200 OK | 403 Forbidden | 404 Not Found
+    /// <summary>Retrieve a single service request by ID. Client-role callers receive 403 for requests not on their contracts.</summary>
+    /// <param name="id">The service request identifier.</param>
+    /// <returns>The service request record, or 404 if not found.</returns>
     [HttpGet("{id:int}")]
     [Authorize(Policy = "Assigned")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(int id)
     {
         var request = await _serviceRequests.GetByIdAsync(id);
@@ -65,9 +76,14 @@ public class ServiceRequestsController(
         return Ok(request);
     }
 
-    // GET /api/servicerequests/bycontract/{contractId} -> all service requests for a contract -> 200 OK | 403 Forbidden
+    /// <summary>Retrieve all service requests for a specific contract. Client-role callers receive 403 if the contract is not theirs.</summary>
+    /// <param name="contractId">The contract identifier.</param>
+    /// <returns>Array of service requests for the given contract.</returns>
     [HttpGet("bycontract/{contractId:int}")]
     [Authorize(Policy = "Assigned")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetByContract(int contractId)
     {
         /* Client role -> verify the contract belongs to them before returning its requests */
@@ -84,9 +100,15 @@ public class ServiceRequestsController(
         return Ok(await _serviceRequests.GetByContractIdAsync(contractId));
     }
 
-    // GET /api/servicerequests/{id}/download -> stream the attached PDF -> 200 OK (file) | 403 Forbidden | 404 Not Found
+    /// <summary>Download the file attached to a service request. Client-role callers can only download files on their own contracts.</summary>
+    /// <param name="id">The service request identifier.</param>
+    /// <returns>The file as a binary stream, or 404 if no file is attached.</returns>
     [HttpGet("{id:int}/download")]
     [Authorize(Policy = "Assigned")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Download(int id)
     {
         var request = await _serviceRequests.GetByIdAsync(id);
@@ -107,10 +129,19 @@ public class ServiceRequestsController(
         return File(result.Content, result.ContentType, result.OriginalFileName);
     }
 
-    // POST /api/servicerequests -> create a new service request, runs CoR + currency strategy pipeline -> 201 Created | 400 Bad Request
+    /// <summary>
+    /// Create a new service request. Runs the Chain of Responsibility pipeline (contract status → file type → cost) and applies
+    /// the currency conversion Strategy before saving. The contract must be Active and only PDF files are accepted.
+    /// </summary>
+    /// <param name="dto">Contract ID, description, cost amount, currency code (USD/EUR/GBP/CNY/AED), and optional PDF attachment.</param>
+    /// <returns>The created service request, or 400 with an error message if validation fails.</returns>
     [HttpPost]
     [Authorize(Policy = "SalesOrAbove")]
     [Consumes("multipart/form-data")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Create([FromForm] ServiceRequestDto dto)
     {
         if (!ModelState.IsValid) // validates the model based on data annotations e.g. [Required] etc. (tdykstra, 2025b)
@@ -128,10 +159,18 @@ public class ServiceRequestsController(
             : CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    // PUT /api/servicerequests/{id} -> update description, status, and optionally replace file -> 204 No Content | 400 Bad Request | 404 Not Found
+    /// <summary>Update the description, status, and optionally the attached file of a service request.</summary>
+    /// <param name="id">The service request identifier.</param>
+    /// <param name="dto">Updated description and status.</param>
+    /// <param name="file">Optional replacement file attachment.</param>
     [HttpPut("{id:int}")]
     [Authorize(Policy = "SalesOrAbove")]
     [Consumes("multipart/form-data")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, [FromForm] UpdateServiceRequestDto dto, IFormFile? file)
     {
         if (!ModelState.IsValid)
@@ -148,11 +187,20 @@ public class ServiceRequestsController(
         return NoContent();
     }
 
-    // DELETE /api/servicerequests/{id} -> confirmed deletion -> 204 No Content | 409 Conflict (status not Pending)
+    /// <summary>Delete a service request and its attached file. Only Pending requests can be deleted — fails with 409 for any other status.</summary>
+    /// <param name="id">The service request identifier.</param>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = "SalesOrAbove")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
+        var existing = await _serviceRequests.GetByIdAsync(id);
+        if (existing is null) return NotFound();
+
         var result = await _serviceRequests.DeleteAsync(id);
         if (!result.IsValid)
             return Conflict(new { error = result.ErrorMessage });

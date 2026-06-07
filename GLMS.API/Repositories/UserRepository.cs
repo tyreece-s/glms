@@ -37,6 +37,16 @@ public class UserRepository(GlmsDbContext db) : IUserRepository
         await _db.SaveChangesAsync();
     }
 
+    public async Task DeleteAsync(int id)
+    {
+        var user = await _db.Users.FindAsync(id);
+        if (user is not null)
+        {
+            _db.Users.Remove(user);
+            await _db.SaveChangesAsync();
+        }
+    }
+
     public async Task<User?> GetByClientIdAsync(int clientId)
     {
         return await _db.Users.FirstOrDefaultAsync(u => u.ClientId == clientId);

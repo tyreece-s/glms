@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using GLMS.API.Enums;
 
 namespace GLMS.API.DTOs;
@@ -8,5 +9,6 @@ namespace GLMS.API.DTOs;
 public class UpdateContractStatusDto
 {
     [Required]
+    [JsonRequired]
     public ContractStatus Status { get; set; }
 }

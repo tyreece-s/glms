@@ -15,12 +15,17 @@ AuthController:
 [ApiController]
 [Route("api/auth")]
 [AllowAnonymous]
+[Produces("application/json")]
 public class AuthController(IAuthService authService) : ControllerBase
 {
     private readonly IAuthService _authService = authService;
 
-    // POST /api/auth/register -> creates Firebase account and local user row -> 200 OK { token } | 400 Bad Request
+    /// <summary>Register a new user account. The created user starts with the Unassigned role until an Admin assigns one.</summary>
+    /// <param name="model">Email, password, name, and username for the new account.</param>
+    /// <returns>JWT token, userId, and firebaseUuid for the created account.</returns>
     [HttpPost("register")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Register(AuthViewModel model)
     {
         if (!ModelState.IsValid) // validates the model based on data annotations e.g. [Required] etc. (tdykstra, 2025b)
@@ -30,11 +35,17 @@ public class AuthController(IAuthService authService) : ControllerBase
         if (!result.IsSuccess)
             return BadRequest(new { error = result.ErrorMessage });
 
-        return Ok(new { token = result.Token });
+        return StatusCode(StatusCodes.Status201Created,
+            new { token = result.Token, userId = result.UserId, firebaseUuid = result.FirebaseUuid });
     }
 
-    // POST /api/auth/login -> validates Firebase credentials and returns JWT -> 200 OK { token } | 400 Bad Request | 401 Unauthorized
+    /// <summary>Authenticate an existing user and receive a signed JWT.</summary>
+    /// <param name="model">Email and password of the account to authenticate.</param>
+    /// <returns>JWT token, userId, and firebaseUuid for the authenticated account.</returns>
     [HttpPost("login")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login(AuthViewModel model)
     {
         if (!ModelState.IsValid)
@@ -44,6 +55,6 @@ public class AuthController(IAuthService authService) : ControllerBase
         if (!result.IsSuccess)
             return Unauthorized(new { error = result.ErrorMessage });
 
-        return Ok(new { token = result.Token });
+        return Ok(new { token = result.Token, userId = result.UserId, firebaseUuid = result.FirebaseUuid });
     }
 }
