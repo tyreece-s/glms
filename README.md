@@ -1,6 +1,6 @@
 # Global Logistics Management System (GLMS)
 
-A working ASP.NET Core MVC prototype of an enterprise logistics platform for a fictional company called **TechMove Logistics**. Built for PROG7311 Programming 3A POE P2.
+A working ASP.NET Core MVC prototype of an enterprise logistics platform for a fictional company called **TechMove Logistics**. Built for PROG7311 Programming 3A POE.
 
 TechMove coordinates international freight. GLMS is the internal tool their logistics team uses to manage clients, contracts, and the service requests that get raised against those contracts. The app demonstrates behavioural design patterns (State, Chain of Responsibility, Strategy), a decorator-wrapped caching layer over an external currency API, and Firebase-backed JWT authentication — all running on .NET 10 with SQL Server.
 
