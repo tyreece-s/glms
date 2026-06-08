@@ -162,7 +162,7 @@ public class ServiceRequestsController(
     /// <summary>Update the description, status, and optionally the attached file of a service request.</summary>
     /// <param name="id">The service request identifier.</param>
     /// <param name="dto">Updated description and status.</param>
-    /// <param name="file">Optional replacement file attachment.</param>
+    /// <param name="AttachedFile">Optional replacement file attachment.</param>
     [HttpPut("{id:int}")]
     [Authorize(Policy = "SalesOrAbove")]
     [Consumes("multipart/form-data")]
@@ -171,7 +171,7 @@ public class ServiceRequestsController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(int id, [FromForm] UpdateServiceRequestDto dto, IFormFile? file)
+    public async Task<IActionResult> Update(int id, [FromForm] UpdateServiceRequestDto dto, IFormFile? AttachedFile)
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
@@ -179,7 +179,7 @@ public class ServiceRequestsController(
         var existing = await _serviceRequests.GetByIdAsync(id);
         if (existing is null) return NotFound();
 
-        var result = await _serviceRequests.UpdateAsync(id, dto.Description, dto.Status, file);
+        var result = await _serviceRequests.UpdateAsync(id, dto.Description, dto.Status, AttachedFile);
 
         if (!result.IsValid)
             return BadRequest(new { error = result.ErrorMessage });
