@@ -1,4 +1,4 @@
-name: Build and Test
+name: Build, Test and Newman
 
 on:
   push:
@@ -7,23 +7,117 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test:
+  build-test-newman:
     runs-on: ubuntu-latest
 
+    env:
+      SQL_SA_PASSWORD:              ${{ secrets.SQL_SA_PASSWORD }}
+      JWT_KEY:                      ${{ secrets.JWT_KEY }}
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      FIREBASE_API_KEY:             ${{ secrets.FIREBASE_API_KEY }}
+      EXCHANGE_RATE_API_KEY:        ${{ secrets.EXCHANGE_RATE_API_KEY }}
+
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up .NET 10 SDK
+      - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore dependencies
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman
+        run: npm install -g newman
+
+      - name: Restore
         run: dotnet restore GLMS.slnx
 
       - name: Build
         run: dotnet build GLMS.slnx --no-restore --configuration Release
 
-      - name: Run tests
+      - name: xUnit tests
         run: dotnet test GLMS.slnx --no-build --configuration Release --verbosity normal
+
+      # Docker Stack
+
+      - name: Start Docker Compose stack
+        run: docker compose up --build -d
+
+      - name: Wait for SQL Server
+        run: |
+          echo "Waiting for SQL Server..."
+          for i in $(seq 1 30); do
+            if docker compose exec -T sqlserver \
+                /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SQL_SA_PASSWORD" -C -Q "SELECT 1" &>/dev/null; then
+              echo "SQL Server ready"
+              break
+            fi
+            echo "  attempt $i/30..."
+            sleep 5
+          done
+
+      - name: Wait for API
+        run: |
+          echo "Waiting for GLMS.API..."
+          for i in $(seq 1 20); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/swagger/v1/swagger.json)
+            if [ "$STATUS" = "200" ]; then
+              echo "API ready"
+              break
+            fi
+            echo "  attempt $i/20 (status $STATUS)..."
+            sleep 5
+          done
+
+      # Newman API Tests
+
+      - name: Register admin
+        run: |
+          curl -sf -X POST http://localhost:8080/api/auth/register \
+            -H "Content-Type: application/json" \
+            -d '{"email":"admin@glms.com","password":"Password@123","name":"Admin User","username":"admin"}'
+
+      - name: Promote admin role
+        run: |
+          docker compose exec -T sqlserver \
+            /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SQL_SA_PASSWORD" -C -d GlmsDb \
+            -Q "UPDATE Users SET Role = 'Admin' WHERE Email = 'admin@glms.com'"
+
+      - name: Run Newman (folders 01–07)
+        run: |
+          LOGIN=$(curl -sf -X POST http://localhost:8080/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"admin@glms.com","password":"Password@123"}')
+          ADMIN_TOKEN=$(echo "$LOGIN" | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+          ADMIN_ID=$(echo "$LOGIN"    | python3 -c "import sys,json; print(json.load(sys.stdin)['userId'])")
+
+          newman run GLMS.Tests/Postman/GLMS_API.postman_collection.json \
+            -e GLMS.Tests/Postman/GLMS_Testing.postman_environment.json \
+            --env-var "admin_token=$ADMIN_TOKEN" \
+            --env-var "admin_user_id=$ADMIN_ID" \
+            --folder "01 Users + Clients Setup" \
+            --folder "02 Clients CRUD" \
+            --folder "03 Contracts CRUD" \
+            --folder "04 Service Requests CRUD" \
+            --folder "05 RBAC + Auth" \
+            --folder "06 Conflict Guards" \
+            --folder "07 Cleanup"
+
+      # Reseed Database and Restore Uploads for Quick Testing
+      - name: Reseed database
+        run: |
+          SQLSERVER_ID=$(docker compose ps -q sqlserver)
+          docker cp GLMS.API/seed.sql "$SQLSERVER_ID":/tmp/seed.sql
+          docker exec "$SQLSERVER_ID" \
+            /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SQL_SA_PASSWORD" -C -d GlmsDb \
+            -i /tmp/seed.sql
+
+      - name: Restore seed uploads
+        run: |
+          API_ID=$(docker compose ps -q glms-api)
+          docker cp GLMS.API/uploads/seed/. "$API_ID":/app/uploads/contracts/

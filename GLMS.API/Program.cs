@@ -166,6 +166,13 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
+/* Apply any pending EF Core migrations on startup so the Docker container is self-contained */
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<GlmsDbContext>().Database.Migrate();
+}
+
 /* Swagger available in all environments so manual testing works in Docker too */
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "GLMS API v1"));

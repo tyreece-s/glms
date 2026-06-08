@@ -1,0 +1,56 @@
+services:
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment:
+      SA_PASSWORD: ${SQL_SA_PASSWORD}
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  glms-api:
+    build:
+      context: .
+      dockerfile: GLMS.API/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      SqlServerConnection: Server=sqlserver,1433;Database=GlmsDb;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True
+      JWT_KEY: ${JWT_KEY}
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON}
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY}
+      ExchangeRateApiKey: ${EXCHANGE_RATE_API_KEY}
+      ExchangeRateBaseUrl: https://v6.exchangerate-api.com/v6/
+    ports:
+      - "8080:8080"
+    volumes:
+      - contracts_uploads:/app/uploads/contracts
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  glms-web:
+    build:
+      context: .
+      dockerfile: GLMS.Web/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8081
+      ApiBaseUrl: http://glms-api:8080
+      JWT_KEY: ${JWT_KEY}
+    ports:
+      - "8081:8081"
+    depends_on:
+      - glms-api
+
+volumes:
+  sqlserver_data:
+  contracts_uploads:
