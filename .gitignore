@@ -46,5 +46,8 @@ auth_errors.log
 # Uploads
 GLMS.Web/wwwroot/uploads/contracts/*.pdf
 
+# Postman
+postman/
+
 # Ref:
 # github (2025). gitignore/Dotnet.gitignore at main · github/gitignore. [online] GitHub. Available at: https://github.com/github/gitignore/blob/main/Dotnet.gitignore [Accessed 16 Apr. 2026].

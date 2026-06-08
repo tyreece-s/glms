@@ -6,8 +6,9 @@ namespace GLMS.API.Services;
 
 /*
 FirebaseAdminService:
--> CreateUserAsync / DeleteUserAsync use the Firebase Admin .NET SDK (Google, 2024)
--> SignInAsync uses the Firebase Identity Toolkit REST API because the Admin SDK cannot verify passwords (Google, 2024b)
+-> CreateUserAsync / DeleteUserAsync use the Firebase Admin .NET SDK to manage user accounts (Firebase, 2024)
+-> SignInAsync calls the Identity Toolkit REST API because the Admin SDK cannot verify passwords —
+   uses the accounts:signInWithPassword endpoint (Firebase, n.d.) (Google, 2025)
 -> IHttpClientFactory is injected for safe HttpClient reuse inside a singleton (aspnet, 2025)
 */
 
@@ -15,9 +16,11 @@ public class FirebaseAdminService(IHttpClientFactory httpFactory) : IFirebaseAdm
 {
     private readonly IHttpClientFactory _httpFactory = httpFactory;
 
+    /* accounts:signInWithPassword endpoint (Firebase, n.d.) (Google, 2025) */
     private static readonly string SignInUrl =
         "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=";
 
+    /* Creates a Firebase account and returns the new user's UID (Firebase, 2024) */
     public async Task<string> CreateUserAsync(string email, string password)
     {
         var record = await FirebaseAuth.DefaultInstance.CreateUserAsync(new UserRecordArgs
@@ -47,6 +50,7 @@ public class FirebaseAdminService(IHttpClientFactory httpFactory) : IFirebaseAdm
         return result!.LocalId;
     }
 
+    /* Permanently removes a Firebase account by UID -> silently succeeds if the account is already gone (Firebase, 2024) */
     public async Task DeleteUserAsync(string uid)
     {
         try
@@ -55,11 +59,11 @@ public class FirebaseAdminService(IHttpClientFactory httpFactory) : IFirebaseAdm
         }
         catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
         {
-            /* account already gone — treat as success */
+            /* account already gone —> treat as success */
         }
     }
 
-    /* Local DTOs for Firebase Identity Toolkit REST API response parsing (Google, 2024b) */
+    /* DTOs for parsing the Identity Toolkit REST API response (Firebase, n.d.) (Google, 2025) */
     private sealed record SignInResponse([property: JsonPropertyName("localId")] string LocalId);
     private sealed record RestErrorResponse([property: JsonPropertyName("error")] RestErrorBody? Error);
     private sealed record RestErrorBody([property: JsonPropertyName("message")] string? Message);

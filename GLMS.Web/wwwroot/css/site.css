@@ -1,43 +1,56 @@
-/* ============================================================
-   GLMS — site.css
-   Palette, typography, components.
-   ============================================================ */
+/* GLMS — site.css
+Design tokens -> base -> components -> auth layout */
 
-/* ------------------------------------------------------------
-   1. CSS Variables
-   ------------------------------------------------------------ */
+/* 1. Tokens */
 :root {
-  --prussian-blue: #0a1128;
-  --deep-navy: #001f54;
-  --yale-blue: #034078;
-  --cerulean: #1282a2;
-  --white: #fefcfb;
+  /* Raw palette */
+  --bright-snow: #f8f9fa;
+  --platinum: #e9ecef;
+  --alabaster-grey: #dee2e6;
+  --pale-slate: #ced4da;
+  --pale-slate-2: #adb5bd;
+  --slate-grey: #6c757d;
+  --iron-grey: #495057;
+  --gunmetal: #343a40;
+  --carbon-black: #212529;
+  --ink-black: #0d1b2a;
+  --prussian-blue: #1b263b;
+  --dusk-blue: #415a77;
+  --dusty-denim: #778da9;
 
-  /* Status colours — extend here */
+  /* Status */
   --status-draft: #6c757d;
   --status-active: #1282a2;
   --status-expired: #b00020;
   --status-onhold: #e08c00;
 
-  /* Functional aliases */
-  --color-bg: var(--white);
-  --color-text: var(--prussian-blue);
-  --color-primary: var(--yale-blue);
-  --color-accent: var(--cerulean);
-  --color-nav-bg: var(--deep-navy);
-  --color-border: #d0d8e4;
-  --color-muted: #5a6a80;
+  /* Semantic aliases — referenced in components, not raw vars */
+  --color-bg: var(--bright-snow);
+  --color-surface: #ffffff;
+  --color-text: var(--carbon-black);
+  --color-muted: var(--slate-grey);
+  --color-border: var(--platinum);
+  --color-primary: var(--prussian-blue);
+  --color-accent: var(--dusk-blue);
+  --color-nav-bg: var(--ink-black);
 
   /* Typography */
-  --font-base: 'Instrument Sans', sans-serif;
+  --font-sans: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --fw-light: 300;
   --fw-text: 400;
   --fw-medium: 500;
+  --fw-semi: 600;
   --fw-bold: 700;
+
+  /* Shape */
+  --r-xs: 2px;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-pill: 999px;
 }
 
-/* ------------------------------------------------------------
-   2. Base
-   ------------------------------------------------------------ */
+/* 2. Base */
 *,
 *::before,
 *::after {
@@ -50,72 +63,35 @@ body {
 }
 
 body {
-  font-family: var(--font-base);
+  font-family: var(--font-sans);
   font-weight: var(--fw-text);
   font-size: 1rem;
+  line-height: 1.6;
   color: var(--color-text);
-  background-color: var(--color-bg);
+  background: var(--color-bg);
   margin: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
-/* Keep footer below page content without overlap from template defaults. */
 body>.container {
   flex: 1 0 auto;
   width: 100%;
 }
 
-.footer {
-  position: static !important;
-  bottom: auto !important;
-  width: 100%;
-  margin-top: auto;
-  line-height: 1.4;
-  padding: 0.8rem 0;
-}
-
-/* ------------------------------------------------------------
-   3. Typography
-   ------------------------------------------------------------ */
+/* 3. Typography */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-base);
+  font-family: var(--font-sans);
   font-weight: var(--fw-bold);
   color: var(--color-text);
-  margin-bottom: 0.5rem;
-}
-
-p,
-li,
-td,
-th,
-label,
-span,
-small {
-  font-family: var(--font-base);
-  font-weight: var(--fw-text);
-}
-
-.text-muted {
-  color: var(--color-muted) !important;
-}
-
-.text-accent {
-  color: var(--color-accent) !important;
-}
-
-.link-muted {
-  color: var(--color-muted);
-}
-
-.link-muted:hover {
-  color: var(--color-primary);
+  margin-bottom: .5rem;
+  line-height: 1.25;
 }
 
 a {
@@ -127,80 +103,138 @@ a:hover {
   color: var(--color-primary);
 }
 
-/* ------------------------------------------------------------
-   4. Navbar
-   ------------------------------------------------------------ */
+.text-muted {
+  color: var(--color-muted) !important;
+}
+
+.text-accent {
+  color: var(--color-accent) !important;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.link-muted {
+  color: var(--color-muted);
+}
+
+.link-muted:hover {
+  color: var(--color-primary);
+}
+
+/* 4. Navbar */
 .navbar {
-  background-color: var(--color-nav-bg) !important;
-  border-bottom: 1px solid var(--yale-blue);
-  padding-top: 0.7rem;
-  padding-bottom: 0.7rem;
+  background: var(--color-nav-bg) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+  padding: .6rem 0;
 }
 
 .navbar-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  font-weight: var(--fw-bold);
-  color: var(--white) !important;
-  font-size: 1.2rem;
+  gap: .55rem;
+  color: var(--bright-snow) !important;
+  text-decoration: none;
 }
 
-.navbar-brand i {
-  color: var(--cerulean);
-  font-size: 1.1rem;
+/* Square brand mark */
+.brand-mark {
+  width: 38px;
+  height: 28px;
+  background: var(--dusk-blue);
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  font-weight: var(--fw-bold);
+  color: #fff;
+  letter-spacing: 0;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.brand-name {
+  font-family: var(--font-mono);
+  font-size: .95rem;
+  font-weight: var(--fw-bold);
+  letter-spacing: .05em;
+  color: var(--bright-snow);
 }
 
 .nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  color: rgba(255, 255, 255, 0.8) !important;
+  gap: .35rem;
+  color: rgba(255, 255, 255, .58) !important;
   font-weight: var(--fw-medium);
-  border-radius: 6px;
+  font-size: .875rem;
+  transition: color .12s;
+  padding-top: .4rem;
+  padding-bottom: .4rem;
 }
 
+.nav-link:hover,
 .nav-link.active,
 .nav-link:focus {
-  color: var(--white) !important;
-}
-
-.nav-link:hover {
-  color: var(--white) !important;
+  color: var(--bright-snow) !important;
 }
 
 .navbar-user {
-  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--bright-snow);
+  font-size: .83rem;
   font-weight: var(--fw-medium);
-  padding: 0.35rem 0.65rem;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
+  padding: .28rem .7rem;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: var(--r-pill);
 }
 
-.navbar-user i {
-  color: var(--cerulean);
-  font-size: 1rem;
+.nav-role-tag {
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  padding: .1rem .38rem;
+  background: rgba(255, 255, 255, .08);
+  border-radius: var(--r-xs);
+  color: var(--dusty-denim);
+  letter-spacing: .05em;
+  text-transform: uppercase;
 }
 
 .navbar-toggler {
-  border-color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, .22);
 }
 
 .navbar-toggler-icon {
   filter: invert(1);
 }
 
-/* ------------------------------------------------------------
-   5. Cards
-   ------------------------------------------------------------ */
+/* 5. Footer */
+.footer {
+  position: static !important;
+  width: 100%;
+  padding: .7rem 0;
+  line-height: 1.4;
+}
+
+.footer-text {
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  color: var(--color-muted);
+}
+
+/* 6. Cards */
 .card {
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background-color: var(--white);
+  border-radius: var(--r-md);
+  background: var(--color-surface);
 }
 
 .card-header {
-  background-color: var(--color-bg);
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   font-weight: var(--fw-bold);
   padding: 1rem 1.25rem;
@@ -210,30 +244,29 @@ a:hover {
   padding: 1.25rem;
 }
 
-/* ------------------------------------------------------------
-   6. Buttons
-   ------------------------------------------------------------ */
+/* 7. Buttons */
 .btn {
-  font-family: var(--font-base);
+  font-family: var(--font-sans);
   font-weight: var(--fw-medium);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
+  transition: background-color .12s, border-color .12s, color .12s;
 }
 
 .btn-primary {
-  background-color: var(--color-primary);
+  background: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--white);
+  color: var(--bright-snow);
 }
 
 .btn-primary:hover,
 .btn-primary:focus {
-  background-color: var(--deep-navy);
-  border-color: var(--deep-navy);
-  color: var(--white);
+  background: var(--ink-black);
+  border-color: var(--ink-black);
+  color: var(--bright-snow);
 }
 
 .btn-secondary {
-  background-color: transparent;
+  background: transparent;
   border-color: var(--color-border);
   color: var(--color-text);
 }
@@ -244,95 +277,98 @@ a:hover {
 }
 
 .btn-outline-primary:hover {
-  background-color: var(--color-primary);
-  color: var(--white);
+  background: var(--color-primary);
+  color: var(--bright-snow);
 }
 
 .btn-danger {
-  background-color: #b00020;
-  border-color: #b00020;
-  color: var(--white);
+  background: var(--status-expired);
+  border-color: var(--status-expired);
+  color: var(--bright-snow);
 }
 
-/* Navbar auth buttons */
 .btn-nav-login,
 .btn-nav-register,
 .btn-nav-logout {
-  font-family: var(--font-base);
+  font-family: var(--font-sans);
   font-weight: var(--fw-medium);
-  font-size: 0.9rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
+  font-size: .82rem;
+  padding: .3rem .75rem;
+  border-radius: var(--r-pill);
   border: 1px solid transparent;
+  transition: background-color .12s, border-color .12s, color .12s;
 }
 
 .btn-nav-login {
-  color: var(--white);
-  border-color: rgba(255, 255, 255, 0.45);
-  background-color: transparent;
+  color: rgba(255, 255, 255, .72);
+  border-color: rgba(255, 255, 255, .22);
+  background: transparent;
 }
 
 .btn-nav-login:hover,
 .btn-nav-login:focus {
-  color: var(--white);
-  border-color: var(--white);
+  color: var(--bright-snow);
+  border-color: rgba(255, 255, 255, .45);
 }
 
 .btn-nav-register {
-  color: var(--white);
-  border-color: var(--cerulean);
-  background-color: var(--cerulean);
+  color: var(--bright-snow);
+  background: var(--dusk-blue);
+  border-color: var(--dusk-blue);
 }
 
 .btn-nav-register:hover,
 .btn-nav-register:focus {
-  color: var(--white);
-  border-color: #0f6f88;
-  background-color: #0f6f88;
+  background: var(--prussian-blue);
+  border-color: var(--prussian-blue);
+  color: var(--bright-snow);
 }
 
 .btn-nav-logout {
-  color: var(--white);
-  border-color: #c33;
-  background-color: #c33;
+  color: var(--bright-snow);
+  background: #c0392b;
+  border-color: #c0392b;
 }
 
 .btn-nav-logout:hover,
 .btn-nav-logout:focus {
-  color: var(--white);
-  border-color: #a8001c;
-  background-color: #a8001c;
+  background: #96281b;
+  border-color: #96281b;
+  color: var(--bright-snow);
 }
 
-/* ------------------------------------------------------------
-   7. Forms
-   ------------------------------------------------------------ */
+/* 8. Forms */
 .form-label {
   font-weight: var(--fw-medium);
-  margin-bottom: 0.35rem;
+  margin-bottom: .35rem;
   color: var(--color-text);
 }
 
 .form-control,
 .form-select {
-  font-family: var(--font-base);
+  font-family: var(--font-sans);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   color: var(--color-text);
-  background-color: var(--white);
+  background: var(--color-surface);
+  transition: border-color .12s;
 }
 
 .form-control:focus,
 .form-select:focus {
   border-color: var(--color-accent);
-  outline: none;
   box-shadow: none;
+  outline: none;
 }
 
-/* Validation */
 .text-danger {
-  font-size: 0.85rem;
-  color: #b00020 !important;
+  font-size: .85rem;
+  color: var(--status-expired) !important;
+}
+
+.validation-summary-errors {
+  color: var(--status-expired);
+  font-size: .875rem;
 }
 
 .validation-summary-errors ul {
@@ -341,27 +377,20 @@ a:hover {
   margin-bottom: 0;
 }
 
-.validation-summary-errors {
-  color: #b00020;
-  font-size: 0.9rem;
-}
-
-/* ------------------------------------------------------------
-   8. Tables
-   ------------------------------------------------------------ */
+/* 9. Tables */
 .table {
-  font-family: var(--font-base);
+  font-family: var(--font-sans);
   color: var(--color-text);
 }
 
 .table thead th {
-  font-weight: var(--fw-bold);
-  background-color: var(--prussian-blue);
-  color: var(--white);
+  background: var(--prussian-blue);
+  color: var(--bright-snow);
   border-color: var(--prussian-blue);
-  font-size: 0.85rem;
+  font-size: .72rem;
+  font-weight: var(--fw-semi);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: .08em;
 }
 
 .table tbody td {
@@ -370,37 +399,31 @@ a:hover {
 }
 
 .table-striped>tbody>tr:nth-of-type(odd)>td {
-  background-color: #f4f7fb;
+  background: var(--bright-snow);
 }
 
-/* ------------------------------------------------------------
-   9. Status Badges
-   ------------------------------------------------------------ */
+/* 10. Status badges */
 .badge-status-draft {
-  background-color: var(--status-draft);
-  color: var(--white);
+  background: var(--status-draft);
+  color: #fff;
 }
 
 .badge-status-active {
-  background-color: var(--status-active);
-  color: var(--white);
+  background: var(--status-active);
+  color: #fff;
 }
 
 .badge-status-expired {
-  background-color: var(--status-expired);
-  color: var(--white);
+  background: var(--status-expired);
+  color: #fff;
 }
 
 .badge-status-onhold {
-  background-color: var(--status-onhold);
-  color: var(--white);
+  background: var(--status-onhold);
+  color: #fff;
 }
 
-/* Usage: <span class="badge badge-status-active">Active</span> */
-
-/* ------------------------------------------------------------
-   10. Page layout helpers
-   ------------------------------------------------------------ */
+/* 11. Page layout helpers */
 .page-header {
   display: flex;
   align-items: center;
@@ -414,6 +437,240 @@ a:hover {
   margin: 0;
 }
 
-/* ------------------------------------------------------------
-   11. Extensions — add new blocks below this line
-   ------------------------------------------------------------ */
+/* 12. Auth —> split-panel layout */
+.auth-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.auth-panel-dark {
+  width: 44%;
+  min-height: 100vh;
+  background: var(--ink-black);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.75rem 3rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Faint watermark  */
+.auth-panel-dark::after {
+  content: 'GLMS';
+  position: absolute;
+  bottom: -1rem;
+  right: -1.5rem;
+  font-family: var(--font-mono);
+  font-size: clamp(5rem, 13vw, 11rem);
+  font-weight: var(--fw-bold);
+  color: rgba(255, 255, 255, .03);
+  line-height: 1;
+  letter-spacing: -.04em;
+  user-select: none;
+  pointer-events: none;
+}
+
+.auth-dark-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.auth-dark-mark {
+  width: 34px;
+  height: 34px;
+  background: var(--dusk-blue);
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  font-weight: var(--fw-bold);
+  color: #fff;
+  letter-spacing: 0;
+  flex-shrink: 0;
+}
+
+.auth-dark-name {
+  font-family: var(--font-mono);
+  font-size: .95rem;
+  font-weight: var(--fw-bold);
+  letter-spacing: .06em;
+  color: var(--bright-snow);
+}
+
+.auth-dark-hero {
+  font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+  font-weight: var(--fw-semi);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  color: var(--bright-snow);
+  margin: 0 0 1rem;
+}
+
+.auth-dark-tagline {
+  font-size: .875rem;
+  color: rgba(255, 255, 255, .4);
+  line-height: 1.65;
+  margin: 0;
+  max-width: 28ch;
+}
+
+.auth-dark-footer {
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  color: rgba(255, 255, 255, .22);
+  letter-spacing: .06em;
+}
+
+.auth-panel-light {
+  flex: 1;
+  background: var(--bright-snow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 2.5rem;
+}
+
+.auth-form-wrap {
+  width: 100%;
+  max-width: 360px;
+}
+
+.auth-form-title {
+  font-size: 1.4rem;
+  font-weight: var(--fw-bold);
+  letter-spacing: -.025em;
+  color: var(--ink-black);
+  margin-bottom: .3rem;
+}
+
+.auth-form-sub {
+  font-size: .83rem;
+  color: var(--slate-grey);
+  margin-bottom: 2rem;
+}
+
+.auth-sep {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 0 0 1.75rem;
+}
+
+.auth-field {
+  margin-bottom: 1.2rem;
+}
+
+.auth-field-label {
+  display: block;
+  font-size: .68rem;
+  font-weight: var(--fw-semi);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--slate-grey);
+  margin-bottom: .4rem;
+}
+
+.auth-field-input {
+  display: block;
+  width: 100%;
+  padding: .58rem .8rem;
+  font-family: var(--font-sans);
+  font-size: .9rem;
+  color: var(--carbon-black);
+  background: var(--color-surface);
+  border: 1px solid var(--alabaster-grey);
+  border-radius: var(--r-sm);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color .12s, box-shadow .12s;
+}
+
+.auth-field-input:focus {
+  border-color: var(--dusk-blue);
+  box-shadow: 0 0 0 3px rgba(65, 90, 119, .1);
+}
+
+.auth-field-input::placeholder {
+  color: var(--pale-slate-2);
+}
+
+.auth-field-error {
+  display: block;
+  margin-top: .35rem;
+  font-size: .78rem;
+  color: var(--status-expired);
+}
+
+.auth-submit {
+  display: block;
+  width: 100%;
+  padding: .68rem 1rem;
+  margin-top: .5rem;
+  font-family: var(--font-sans);
+  font-size: .8rem;
+  font-weight: var(--fw-semi);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--bright-snow);
+  background: var(--ink-black);
+  border: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background-color .12s, transform .06s;
+}
+
+.auth-submit:hover {
+  background: var(--prussian-blue);
+}
+
+.auth-submit:active {
+  transform: translateY(1px);
+}
+
+.auth-alt {
+  margin: 1.25rem 0 0;
+  font-size: .82rem;
+  text-align: center;
+  color: var(--slate-grey);
+}
+
+.auth-alt a {
+  color: var(--dusk-blue);
+  font-weight: var(--fw-medium);
+}
+
+.auth-alt a:hover {
+  color: var(--prussian-blue);
+}
+
+@media (max-width: 767px) {
+  .auth-shell {
+    flex-direction: column;
+  }
+
+  .auth-panel-dark {
+    width: 100%;
+    min-height: auto;
+    padding: 2rem 1.5rem;
+  }
+
+  .auth-dark-hero {
+    font-size: 1.7rem;
+  }
+
+  .auth-dark-tagline {
+    display: none;
+  }
+
+  .auth-panel-light {
+    padding: 2.5rem 1.5rem;
+    align-items: stretch;
+  }
+
+  .auth-form-wrap {
+    max-width: 100%;
+  }
+}

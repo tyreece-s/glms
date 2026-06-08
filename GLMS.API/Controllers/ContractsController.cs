@@ -216,9 +216,12 @@ public class ContractsController(
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
 
+        var existing = await _contracts.GetByIdAsync(id);
+        if (existing is null) return NotFound();
+
         var result = await _contracts.UpdateStatusAsync(id, dto.Status);
         if (!result.IsValid)
-            return NotFound();
+            return BadRequest(new { error = result.ErrorMessage });
 
         return NoContent();
     }

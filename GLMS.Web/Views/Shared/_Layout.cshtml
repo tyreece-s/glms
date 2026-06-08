@@ -4,80 +4,93 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - GLMS.Web</title>
+    <title>@ViewData["Title"] — GLMS</title>
     <script type="importmap"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=JetBrains+Mono:wght@400;500;700&display=swap"
           rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/GLMS.Web.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 
 <body>
     <header>
-        <nav class="navbar navbar-expand-lg navbar-toggleable-lg mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home"
-                       asp-action="Index">
-                    <i class="bi bi-airplane-engines-fill" aria-hidden="true"></i>
-                    <span class="fw-bold">GLMS</span>
+        <nav class="navbar navbar-expand-lg mb-3">
+            <div class="container-fluid px-4">
+
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">GLMS</span>
+                    <span class="brand-name">TechMove</span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
+
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        @* Users: Admin only — role management *@
+                    <ul class="navbar-nav flex-grow-1 gap-1">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+                                    <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+                                    Dashboard
+                                </a>
+                            </li>
+                        }
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link d-flex align-items-center gap-2" asp-area="" asp-controller="Users"
-                                       asp-action="Index">
+                                <a class="nav-link" asp-area="" asp-controller="Users" asp-action="Index">
                                     <i class="bi bi-person-gear" aria-hidden="true"></i>
-                                    <span>Users</span>
+                                    Users
                                 </a>
                             </li>
                         }
-                        @* Clients: Admin, Manager, Sales only — Client role has no client-level access *@
                         @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link d-flex align-items-center gap-2" asp-area="" asp-controller="Clients"
-                                       asp-action="Index">
+                                <a class="nav-link" asp-area="" asp-controller="Clients" asp-action="Index">
                                     <i class="bi bi-people" aria-hidden="true"></i>
-                                    <span>Clients</span>
+                                    Clients
                                 </a>
                             </li>
                         }
-                        @* Contracts and Service Requests: all assigned roles *@
                         @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales") || User.IsInRole("Client"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link d-flex align-items-center gap-2" asp-area="" asp-controller="Contracts"
-                                       asp-action="Index">
+                                <a class="nav-link" asp-area="" asp-controller="Contracts" asp-action="Index">
                                     <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-                                    <span>Contracts</span>
+                                    Contracts
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link d-flex align-items-center gap-2" asp-area=""
-                                       asp-controller="ServiceRequests" asp-action="Index">
+                                <a class="nav-link" asp-area="" asp-controller="ServiceRequests" asp-action="Index">
                                     <i class="bi bi-tools" aria-hidden="true"></i>
-                                    <span>Service Requests</span>
+                                    Service Requests
                                 </a>
                             </li>
                         }
                     </ul>
+
                     <ul class="navbar-nav align-items-lg-center gap-lg-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item navbar-user d-flex align-items-center gap-2">
+                            var role = User.IsInRole("Admin")   ? "Admin"
+                                     : User.IsInRole("Manager") ? "Manager"
+                                     : User.IsInRole("Sales")   ? "Sales"
+                                     : User.IsInRole("Client")  ? "Client"
+                                     : "Unassigned";
+                            <li class="nav-item navbar-user">
                                 <i class="bi bi-person-circle" aria-hidden="true"></i>
                                 <span>@User.Identity.Name</span>
+                                <span class="nav-role-tag">@role</span>
                             </li>
                             <li class="nav-item">
                                 <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline-block">
@@ -97,20 +110,24 @@
                         }
                     </ul>
                 </div>
+
             </div>
         </nav>
     </header>
+
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - GLMS.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="footer border-top">
+        <div class="container d-flex align-items-center justify-content-between">
+            <span class="footer-text">TechMove &copy; 2026</span>
+            <a asp-area="" asp-controller="Home" asp-action="Privacy" class="footer-text link-muted">Privacy</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

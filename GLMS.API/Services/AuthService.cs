@@ -9,7 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace GLMS.API.Services;
 
-// Service for handling authentication operations (register/login) using Firebase for authentication and JWT for session management. (Google, 2019) (Google, 2024) (damienbod, 2025)
+// Service for handling authentication operations (register/login) using Firebase for authentication and JWT for session management. (Google, 2019) (Firebase, 2024) (damienbod, 2025)
 
 public class AuthService(IUserService users, IFirebaseAdminService firebase) : IAuthService
 {

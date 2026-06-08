@@ -2,27 +2,168 @@
     ViewData["Title"] = "Access Pending";
 }
 
-<div class="container col-xxl-6 px-4 py-5 text-center">
-    <div class="py-5">
-        <i class="bi bi-hourglass-split display-1 text-warning" aria-hidden="true"></i>
+@section Styles {
+<style>
+.pending-wrap {
+    min-height: 68vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1rem;
+}
 
-        <h1 class="display-5 fw-bold mt-4">Account Pending Access</h1>
+.pending-inner {
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+}
 
-        <p class="lead mt-3">
-            Your account has been created successfully. An administrator will review your request
-            and assign your access role shortly.
+/* Geometric pending mark */
+.pending-mark {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--prussian-blue);
+    border-radius: var(--r-sm);
+    display: grid;
+    place-items: center;
+    margin: 0 auto 1.75rem;
+    position: relative;
+}
+
+.pending-mark::before,
+.pending-mark::after {
+    content: '';
+    position: absolute;
+    background: var(--prussian-blue);
+    border-radius: var(--r-xs);
+}
+
+/* Three stacked bars — "queued" motif */
+.pending-mark::before {
+    width: 18px;
+    height: 2px;
+    top: 17px;
+    box-shadow: 0 6px 0 var(--prussian-blue);
+}
+
+.pending-mark::after {
+    width: 12px;
+    height: 2px;
+    top: 29px;
+}
+
+.pending-eyebrow {
+    margin-bottom: 1rem;
+}
+
+.pending-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--slate-grey);
+    background: var(--platinum);
+    border: 1px solid var(--alabaster-grey);
+    border-radius: var(--r-pill);
+    padding: .25rem .75rem;
+}
+
+.pending-status-chip::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--slate-grey);
+    animation: pending-pulse 2s ease-in-out infinite;
+}
+
+@@keyframes pending-pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: .3; }
+}
+
+.pending-heading {
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -.025em;
+    color: var(--ink-black);
+    margin-bottom: .75rem;
+}
+
+.pending-body {
+    font-size: .9375rem;
+    color: var(--iron-grey);
+    line-height: 1.65;
+    margin-bottom: .6rem;
+}
+
+.pending-note {
+    font-size: .85rem;
+    color: var(--slate-grey);
+    line-height: 1.6;
+    margin-bottom: 2rem;
+}
+
+.pending-divider {
+    border: none;
+    border-top: 1px solid var(--platinum);
+    margin: 0 auto 2rem;
+    max-width: 200px;
+}
+
+.pending-logout-btn {
+    font-family: var(--font-sans);
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--slate-grey);
+    background: none;
+    border: 1px solid var(--alabaster-grey);
+    border-radius: var(--r-sm);
+    padding: .5rem 1.25rem;
+    cursor: pointer;
+    transition: border-color .12s, color .12s;
+}
+
+.pending-logout-btn:hover {
+    border-color: var(--pale-slate);
+    color: var(--iron-grey);
+}
+</style>
+}
+
+<div class="pending-wrap">
+    <div class="pending-inner">
+
+        <div class="pending-mark" aria-hidden="true"></div>
+
+        <div class="pending-eyebrow">
+            <span class="pending-status-chip">Unassigned</span>
+        </div>
+
+        <h1 class="pending-heading">Awaiting Access</h1>
+
+        <p class="pending-body">
+            Your account has been created and verified. An administrator must assign your role
+            before you can access any part of the GLMS platform.
         </p>
 
-        <p class="text-muted">
-            Once your role is assigned you will be able to access the system.
-            Please check back later or contact your administrator.
+        <p class="pending-note">
+            Contact your TechMove system administrator to have your access configured.
+            Return here once your role has been authorised.
         </p>
 
-        <form asp-controller="Auth" asp-action="Logout" method="post" class="mt-4 d-inline-block">
+        <hr class="pending-divider">
+
+        <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline-block">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-secondary">
-                <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>Logout
-            </button>
+            <button type="submit" class="pending-logout-btn">Sign Out</button>
         </form>
+
     </div>
 </div>
