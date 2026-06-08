@@ -1,0 +1,560 @@
+@using GLMS.Web.Models.Enums
+@model GLMS.Web.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+
+    var hour     = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    var userName = User.Identity?.Name ?? "—";
+    var role     = User.IsInRole("Admin") ? "Admin" : "Manager";
+    var today    = DateTime.Today;
+
+    Func<string, string> SRBadge = s => s switch {
+        "Pending"    => "db-b-pending",
+        "InProgress" => "db-b-inprogress",
+        "Completed"  => "db-b-completed",
+        _            => "db-b-cancelled"
+    };
+    Func<string, string> CtBadge = s => s switch {
+        "Active"  => "db-b-active",
+        "Expired" => "db-b-expired",
+        "OnHold"  => "db-b-onhold",
+        _         => "db-b-draft"
+    };
+}
+
+@section Styles {
+<style>
+/* 1. Greeting banner */
+.db-banner {
+    background: #1b263b;
+    border-radius: var(--r-md);
+    padding: 1.5rem 1.85rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.db-greet-eyebrow {
+    font-family: var(--font-mono);
+    font-size: .62rem;
+    font-weight: var(--fw-semi);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.38);
+    margin-bottom: .25rem;
+}
+.db-greet-name {
+    font-size: 1.45rem;
+    font-weight: var(--fw-bold);
+    color: #fff;
+    letter-spacing: -.025em;
+    margin: 0;
+    line-height: 1.2;
+}
+.db-banner-right { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; }
+.db-role-chip {
+    font-family: var(--font-mono);
+    font-size: .62rem;
+    font-weight: var(--fw-semi);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.65);
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: var(--r-pill);
+    padding: .2rem .7rem;
+}
+.db-date-chip {
+    font-family: var(--font-mono);
+    font-size: .63rem;
+    color: rgba(255,255,255,.3);
+}
+
+/* 2. KPI grid */
+.db-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: .85rem;
+    margin-bottom: 1.5rem;
+}
+.db-kpi-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--r-md);
+    background: #fff;
+    padding: 1.1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+    text-decoration: none;
+    color: inherit;
+    transition: box-shadow .18s, border-color .18s;
+}
+.db-kpi-card:hover { box-shadow: 0 2px 12px rgba(27,38,59,.09); border-color: #c4cde0; color: inherit; }
+.db-kpi-top { display:flex; align-items:flex-start; justify-content:space-between; gap:.5rem; }
+.db-kpi-lbl {
+    font-family: var(--font-mono);
+    font-size: .58rem;
+    font-weight: var(--fw-semi);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--color-muted);
+    line-height: 1.4;
+}
+.db-kpi-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .9rem;
+    flex-shrink: 0;
+}
+.db-icon-slate  { background: #eef0f5;  color: #415a77; }
+.db-icon-green  { background: #dcfce7;  color: #166534; }
+.db-icon-amber  { background: #fef3c7;  color: #92400e; }
+.db-icon-dark   { background: #1b263b;  color: #fff; }
+.db-icon-red    { background: #fee2e2;  color: #b91c1c; }
+.db-icon-blue   { background: #dbeafe;  color: #1e40af; }
+
+.db-kpi-val {
+    font-family: var(--font-mono);
+    font-size: 1.85rem;
+    font-weight: var(--fw-bold);
+    color: #0d1b2a;
+    letter-spacing: -.04em;
+    line-height: 1;
+}
+.db-kpi-sub {
+    font-family: var(--font-mono);
+    font-size: .63rem;
+    color: var(--color-muted);
+    margin-top: .1rem;
+}
+.db-kpi-sub-green  { color: #166534; }
+.db-kpi-sub-amber  { color: #92400e; }
+.db-kpi-sub-red    { color: #b91c1c; }
+.db-kpi-sub-blue   { color: #1e40af; }
+
+/* 3. Section heading */
+.db-section-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.1rem;
+}
+.db-section-title {
+    font-size: .82rem;
+    font-weight: var(--fw-semi);
+    color: var(--color-text);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+.db-section-title i { color: var(--color-muted); font-size: .85rem; }
+.db-view-all {
+    font-family: var(--font-mono);
+    font-size: .62rem;
+    font-weight: var(--fw-semi);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    text-decoration: none;
+    transition: color .15s;
+}
+.db-view-all:hover { color: #1b263b; }
+
+/* 4. Two-column table grid */
+.db-tables {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .85rem;
+    margin-bottom: 1.5rem;
+}
+@@media (max-width: 768px) { .db-tables { grid-template-columns: 1fr; } }
+
+/* 5. Table cards */
+.db-tbl-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--r-md);
+    background: #fff;
+    overflow: hidden;
+}
+.db-tbl-hd {
+    padding: .7rem 1.1rem;
+    background: #fafbfc;
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.db-tbl-row {
+    padding: .62rem 1.1rem;
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    transition: background-color .12s;
+    text-decoration: none;
+    color: inherit;
+}
+.db-tbl-row:last-child { border-bottom: none; }
+.db-tbl-row:hover { background: #fafbfc; }
+.db-tbl-main { flex: 1; min-width: 0; }
+.db-tbl-id {
+    font-family: var(--font-mono);
+    font-size: .63rem;
+    color: var(--color-muted);
+    margin-bottom: .08rem;
+}
+.db-tbl-desc {
+    font-size: .82rem;
+    font-weight: var(--fw-medium);
+    color: var(--color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 22ch;
+}
+.db-tbl-meta {
+    font-family: var(--font-mono);
+    font-size: .62rem;
+    color: var(--color-muted);
+    margin-top: .1rem;
+}
+.db-tbl-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .22rem;
+    flex-shrink: 0;
+}
+.db-tbl-val {
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    font-weight: var(--fw-semi);
+    color: #1b263b;
+}
+.db-tbl-arrow {
+    font-size: .7rem;
+    color: var(--color-muted);
+    transition: color .12s;
+}
+.db-tbl-row:hover .db-tbl-arrow { color: #1b263b; }
+
+/* Status badges */
+.db-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: .12rem .44rem;
+    border-radius: var(--r-pill);
+    font-family: var(--font-mono);
+    font-size: .58rem;
+    font-weight: var(--fw-semi);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.db-b-pending    { background: #fef3c7;  color: #92400e; }
+.db-b-inprogress { background: #dbeafe;  color: #1e40af; }
+.db-b-completed  { background: #dcfce7;  color: #166534; }
+.db-b-cancelled  { background: #f3f4f6;  color: #6b7280; }
+.db-b-active     { background: #16a34a;  color: #fff; }
+.db-b-onhold     { background: #d97706;  color: #fff; }
+.db-b-draft      { background: #f3f4f6;  color: #6b7280; }
+.db-b-expired    { background: #dc2626;  color: #fff; }
+.db-b-expiring   { background: #fef3c7;  color: #92400e; }
+
+/* Empty state inside table */
+.db-tbl-empty {
+    padding: 2rem 1.1rem;
+    text-align: center;
+    font-size: .82rem;
+    color: var(--color-muted);
+}
+
+/* 6. Unassigned users section (Admin) */
+.db-alert-card {
+    border: 1px solid #fca5a5;
+    border-radius: var(--r-md);
+    background: #fff;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+.db-alert-hd {
+    padding: .7rem 1.1rem;
+    background: #fef2f2;
+    border-bottom: 1px solid #fca5a5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.db-alert-title {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .78rem;
+    font-weight: var(--fw-semi);
+    color: #b91c1c;
+    margin: 0;
+}
+.db-alert-count {
+    padding: .1rem .45rem;
+    background: #fee2e2;
+    border-radius: var(--r-pill);
+    font-family: var(--font-mono);
+    font-size: .62rem;
+    font-weight: var(--fw-bold);
+    color: #b91c1c;
+}
+.db-user-row {
+    padding: .6rem 1.1rem;
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    transition: background-color .12s;
+}
+.db-user-row:last-child { border-bottom: none; }
+.db-user-row:hover { background: #fafbfc; }
+.db-user-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-xs);
+    background: #eef0f5;
+    color: #415a77;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .85rem;
+    flex-shrink: 0;
+}
+.db-user-info { flex: 1; min-width: 0; }
+.db-user-name {
+    font-size: .82rem;
+    font-weight: var(--fw-medium);
+    color: var(--color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.db-user-email {
+    font-family: var(--font-mono);
+    font-size: .62rem;
+    color: var(--color-muted);
+}
+.db-assign-link {
+    padding: .14rem .5rem;
+    border-radius: var(--r-pill);
+    font-family: var(--font-mono);
+    font-size: .6rem;
+    font-weight: var(--fw-semi);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: #e9ecef;
+    color: #495057;
+    white-space: nowrap;
+    transition: background-color .15s, color .15s;
+    flex-shrink: 0;
+}
+.db-assign-link:hover { background: #1b263b; color: #fff; }
+</style>
+}
+
+<!-- Greeting banner -->
+<div class="db-banner">
+    <div>
+        <p class="db-greet-eyebrow">@greeting</p>
+        <h1 class="db-greet-name">@userName</h1>
+    </div>
+    <div class="db-banner-right">
+        <span class="db-role-chip">@role</span>
+        <span class="db-date-chip">@today.ToString("ddd, dd MMM yyyy")</span>
+    </div>
+</div>
+
+<!-- KPI cards -->
+<div class="db-kpi-grid">
+    <a asp-controller="Clients" asp-action="Index" class="db-kpi-card">
+        <div class="db-kpi-top">
+            <span class="db-kpi-lbl">Total Clients</span>
+            <span class="db-kpi-icon db-icon-slate"><i class="bi bi-people" aria-hidden="true"></i></span>
+        </div>
+        <span class="db-kpi-val">@Model.TotalClients</span>
+        <span class="db-kpi-sub">registered clients</span>
+    </a>
+
+    <a asp-controller="Contracts" asp-action="Index" class="db-kpi-card">
+        <div class="db-kpi-top">
+            <span class="db-kpi-lbl">Active Contracts</span>
+            <span class="db-kpi-icon db-icon-green"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span>
+        </div>
+        <span class="db-kpi-val">@Model.ActiveContracts</span>
+        <span class="db-kpi-sub">
+            @if (Model.ExpiringContractsCount > 0)
+            {
+                <span class="db-kpi-sub-amber">@Model.ExpiringContractsCount expiring within 30 days</span>
+            }
+            else
+            {
+                <span>of @Model.TotalContracts total</span>
+            }
+        </span>
+    </a>
+
+    <a asp-controller="ServiceRequests" asp-action="Index" class="db-kpi-card">
+        <div class="db-kpi-top">
+            <span class="db-kpi-lbl">Pending Requests</span>
+            <span class="db-kpi-icon db-icon-amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+        </div>
+        <span class="db-kpi-val">@Model.PendingServiceRequests</span>
+        <span class="db-kpi-sub">
+            @if (Model.InProgressServiceRequests > 0)
+            {
+                <span class="db-kpi-sub-blue">@Model.InProgressServiceRequests in progress</span>
+            }
+            else
+            {
+                <span>of @Model.TotalServiceRequests total</span>
+            }
+        </span>
+    </a>
+
+    <a asp-controller="ServiceRequests" asp-action="Index" class="db-kpi-card">
+        <div class="db-kpi-top">
+            <span class="db-kpi-lbl">ZAR Portfolio</span>
+            <span class="db-kpi-icon db-icon-dark"><i class="bi bi-currency-exchange" aria-hidden="true"></i></span>
+        </div>
+        <span class="db-kpi-val" style="font-size:1.35rem;">R @Model.TotalZarValue.ToString("N0")</span>
+        <span class="db-kpi-sub">total SR value across all contracts</span>
+    </a>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-controller="Users" asp-action="Index" class="db-kpi-card">
+            <div class="db-kpi-top">
+                <span class="db-kpi-lbl">System Users</span>
+                <span class="db-kpi-icon db-icon-red"><i class="bi bi-person-gear" aria-hidden="true"></i></span>
+            </div>
+            <span class="db-kpi-val">@Model.TotalUsers</span>
+            <span class="db-kpi-sub">
+                @if (Model.UnassignedUsers > 0)
+                {
+                    <span class="db-kpi-sub-red">@Model.UnassignedUsers awaiting role assignment</span>
+                }
+                else
+                {
+                    <span class="db-kpi-sub-green">all roles assigned</span>
+                }
+            </span>
+        </a>
+    }
+</div>
+
+<!-- Admin: unassigned users alert -->
+@if (User.IsInRole("Admin") && Model.UnassignedUserList.Any())
+{
+    <div class="db-alert-card">
+        <div class="db-alert-hd">
+            <p class="db-alert-title">
+                <i class="bi bi-person-exclamation" aria-hidden="true"></i>
+                Unassigned Users
+                <span class="db-alert-count">@Model.UnassignedUsers</span>
+            </p>
+            <a asp-controller="Users" asp-action="Index" class="db-view-all">View all users &rarr;</a>
+        </div>
+        @foreach (var u in Model.UnassignedUserList)
+        {
+            <div class="db-user-row">
+                <div class="db-user-avatar"><i class="bi bi-person" aria-hidden="true"></i></div>
+                <div class="db-user-info">
+                    <p class="db-user-name">@u.Name</p>
+                    <p class="db-user-email">@u.Email</p>
+                </div>
+                <a asp-controller="Users" asp-action="AssignRole" asp-route-id="@u.Id" class="db-assign-link">
+                    Assign Role
+                </a>
+            </div>
+        }
+    </div>
+}
+
+<!-- Quick-view tables -->
+<div class="db-tables">
+
+    <!-- Recent Service Requests -->
+    <div class="db-tbl-card">
+        <div class="db-tbl-hd">
+            <p class="db-section-title">
+                <i class="bi bi-receipt" aria-hidden="true"></i>
+                Recent Service Requests
+            </p>
+            <a asp-controller="ServiceRequests" asp-action="Index" class="db-view-all">View all &rarr;</a>
+        </div>
+        @if (!Model.RecentServiceRequests.Any())
+        {
+            <div class="db-tbl-empty">No service requests yet.</div>
+        }
+        else
+        {
+            @foreach (var sr in Model.RecentServiceRequests)
+            {
+                var srStatus = sr.Status.ToString();
+                <a asp-controller="ServiceRequests" asp-action="Details" asp-route-id="@sr.Id" class="db-tbl-row">
+                    <div class="db-tbl-main">
+                        <p class="db-tbl-id">SR #@sr.Id &nbsp;·&nbsp; @sr.CreatedAt.ToString("dd MMM")</p>
+                        <p class="db-tbl-desc">@sr.Description</p>
+                        <p class="db-tbl-meta">@(sr.Contract?.Name ?? $"Contract #{sr.ContractId}")</p>
+                    </div>
+                    <div class="db-tbl-right">
+                        <span class="db-badge @SRBadge(srStatus)">@(srStatus == "InProgress" ? "In Progress" : srStatus)</span>
+                        <span class="db-tbl-val">R @sr.CostZar.ToString("N0")</span>
+                        <i class="bi bi-arrow-right db-tbl-arrow" aria-hidden="true"></i>
+                    </div>
+                </a>
+            }
+        }
+    </div>
+
+    <!-- Expiring Contracts -->
+    <div class="db-tbl-card">
+        <div class="db-tbl-hd">
+            <p class="db-section-title">
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                Expiring in 30 Days
+            </p>
+            <a asp-controller="Contracts" asp-action="Index" class="db-view-all">View all &rarr;</a>
+        </div>
+        @if (!Model.ExpiringContracts.Any())
+        {
+            <div class="db-tbl-empty">No contracts expiring in the next 30 days.</div>
+        }
+        else
+        {
+            @foreach (var c in Model.ExpiringContracts)
+            {
+                var daysLeft = (int)(c.EndDate - today).TotalDays;
+                var urgency  = daysLeft <= 7 ? "db-kpi-sub-red" : daysLeft <= 14 ? "db-kpi-sub-amber" : "";
+                <a asp-controller="Contracts" asp-action="Details" asp-route-id="@c.Id" class="db-tbl-row">
+                    <div class="db-tbl-main">
+                        <p class="db-tbl-id">@c.EndDate.ToString("dd MMM yyyy")</p>
+                        <p class="db-tbl-desc">@c.Name</p>
+                        <p class="db-tbl-meta">@(c.Client?.Name ?? $"Client #{c.ClientId}")</p>
+                    </div>
+                    <div class="db-tbl-right">
+                        <span class="db-badge db-b-expiring">Expiring</span>
+                        <span class="db-tbl-val @urgency">@daysLeft d</span>
+                        <i class="bi bi-arrow-right db-tbl-arrow" aria-hidden="true"></i>
+                    </div>
+                </a>
+            }
+        }
+    </div>
+
+</div>
