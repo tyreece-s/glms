@@ -4,34 +4,121 @@
     ViewData["Title"] = "Delete User";
 }
 
-<h2>Delete User</h2>
-<hr />
+@section Styles {
+<style>
+/* Users — Delete */
+.udel-back { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.udel-back:hover { color:#1b263b; }
+
+/* Plain card — no accent border, no special styling */
+.udel-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:500px; }
+
+/* Card top */
+.udel-top  { padding:1.5rem 1.75rem 1.25rem; border-bottom:1px solid var(--color-border); display:flex; align-items:flex-start; gap:1rem; }
+.udel-mark {
+    width:38px; height:38px; flex-shrink:0; border-radius:var(--r-sm);
+    background:rgba(176,0,32,.09);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:1.1rem; font-weight:var(--fw-bold); color:#b00020;
+}
+.udel-title { font-size:1.05rem; font-weight:var(--fw-bold); color:var(--color-text); margin:0 0 .2rem; letter-spacing:-.015em; }
+.udel-sub   { font-size:.82rem; color:var(--color-muted); margin:0; }
+
+/* Warning strip */
+.udel-warning {
+    margin:1.25rem 1.75rem 0; padding:.7rem .9rem;
+    background:rgba(176,0,32,.05); border-left:2px solid #b00020;
+    border-radius:0 var(--r-sm) var(--r-sm) 0;
+    font-size:.82rem; color:#b00020; line-height:1.55;
+}
+
+/* Summary */
+.udel-summary { margin:1.25rem 1.75rem; border:1px solid var(--color-border); border-radius:var(--r-sm); overflow:hidden; }
+.udel-row     { display:flex; align-items:center; justify-content:space-between; padding:.58rem .9rem; border-bottom:1px solid var(--color-border); font-size:.85rem; }
+.udel-row:last-child      { border-bottom:none; }
+.udel-row:nth-child(even) { background:#fafbfc; }
+.udel-key      { font-family:var(--font-mono); font-size:.63rem; font-weight:var(--fw-semi); text-transform:uppercase; letter-spacing:.08em; color:var(--color-muted); }
+.udel-val      { font-weight:var(--fw-medium); color:var(--color-text); }
+.udel-val.mono { font-family:var(--font-mono); font-size:.8rem; font-weight:400; }
+
+/* Role chips */
+.role-chip       { display:inline-flex; align-items:center; padding:.16rem .58rem; border-radius:var(--r-pill); font-family:var(--font-mono); font-size:.66rem; font-weight:var(--fw-semi); letter-spacing:.04em; line-height:1.5; }
+.role-admin      { background:#0d1b2a; color:#fff; }
+.role-manager    { background:#1282a2; color:#fff; }
+.role-sales      { background:#415a77; color:#fff; }
+.role-client     { background:#778da9; color:#fff; }
+.role-unassigned { background:#e9ecef; color:#495057; }
+
+/* Footer */
+.udel-footer { padding:1.1rem 1.75rem; border-top:1px solid var(--color-border); display:flex; gap:.5rem; align-items:center; }
+
+/* Buttons — clearly visible hover shifts */
+.btn-d {
+    padding:.42rem 1rem; background-color:#b00020; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium);
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-d:hover { background-color:#d40025; color:#fff; }
+
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+</style>
+}
+
+@{
+    Func<string, string> RC = r => r switch {
+        "Admin"   => "role-admin",   "Manager" => "role-manager",
+        "Sales"   => "role-sales",   "Client"  => "role-client",
+        _         => "role-unassigned"
+    };
+}
+
+<a asp-action="Index" class="udel-back">&#8592; Back to Users</a>
 
 <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-<div class="alert border border-danger-subtle bg-transparent text-danger">
-    Are you sure you want to delete this user? Their Firebase account will also be permanently removed.
+<div class="udel-card">
+    <div class="udel-top">
+        <div class="udel-mark">!</div>
+        <div>
+            <p class="udel-title">Delete User Account</p>
+            <p class="udel-sub">This action is permanent and cannot be undone.</p>
+        </div>
+    </div>
+
+    <div class="udel-warning">
+        This user's account will be permanently removed.
+    </div>
+
+    <div class="udel-summary">
+        <div class="udel-row">
+            <span class="udel-key">Name</span>
+            <span class="udel-val">@Model.Name</span>
+        </div>
+        <div class="udel-row">
+            <span class="udel-key">Username</span>
+            <span class="udel-val mono">@Model.Username</span>
+        </div>
+        <div class="udel-row">
+            <span class="udel-key">Email</span>
+            <span class="udel-val">@Model.Email</span>
+        </div>
+        <div class="udel-row">
+            <span class="udel-key">Role</span>
+            <span class="udel-val"><span class="role-chip @RC(Model.Role)">@Model.Role</span></span>
+        </div>
+    </div>
+
+    <div class="udel-footer">
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn-d">Yes, Delete User</button>
+        </form>
+        <a asp-action="Index" class="btn-n">Cancel</a>
+    </div>
 </div>
-
-<dl class="row">
-    <dt class="col-sm-3">Name</dt>
-    <dd class="col-sm-9">@Model.Name</dd>
-
-    <dt class="col-sm-3">Username</dt>
-    <dd class="col-sm-9">@Model.Username</dd>
-
-    <dt class="col-sm-3">Email</dt>
-    <dd class="col-sm-9">@Model.Email</dd>
-
-    <dt class="col-sm-3">Role</dt>
-    <dd class="col-sm-9">@Model.Role</dd>
-</dl>
-
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-    <button type="submit" class="btn btn-danger">
-        <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Yes, Delete
-    </button>
-    <a asp-action="Index" class="btn btn-secondary ms-2">
-        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel
-    </a>
-</form>

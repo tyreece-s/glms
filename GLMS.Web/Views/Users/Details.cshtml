@@ -5,45 +5,122 @@
     var clientName = ViewBag.ClientName as string;
 }
 
-<h2>User Details</h2>
-<hr />
+@section Styles {
+<style>
+/* Users — Details */
+.ud-back { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.ud-back:hover { color:#1b263b; }
 
-<dl class="row">
-    <dt class="col-sm-3">Name</dt>
-    <dd class="col-sm-9">@Model.Name</dd>
+.ud-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:640px; }
 
-    <dt class="col-sm-3">Username</dt>
-    <dd class="col-sm-9">@Model.Username</dd>
+/* Hero */
+.ud-hero       { background:#1b263b; padding:1.75rem 2rem; display:flex; align-items:center; gap:1.1rem; }
+.ud-avatar     {
+    width:52px; height:52px; border-radius:50%;
+    background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.2);
+    color:#fff; display:inline-flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:.92rem; font-weight:var(--fw-bold);
+    text-transform:uppercase; flex-shrink:0;
+}
+.ud-hero-name  { font-size:1.15rem; font-weight:var(--fw-bold); color:#fff; margin:0 0 .2rem; letter-spacing:-.015em; }
+.ud-hero-email { font-family:var(--font-mono); font-size:.72rem; color:rgba(255,255,255,.48); margin:0; }
 
-    <dt class="col-sm-3">Email</dt>
-    <dd class="col-sm-9">@Model.Email</dd>
+/* Field grid */
+.ud-body  { padding:1.5rem 2rem; }
+.ud-grid  { display:grid; grid-template-columns:1fr 1fr; gap:0 1.5rem; }
+.ud-field { padding:.82rem 0; border-bottom:1px solid var(--color-border); }
+.ud-field.no-border { border-bottom:none; }
+.ud-field.span2     { grid-column:1/-1; border-bottom:none; }
+.ud-label { font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); margin-bottom:.28rem; }
+.ud-value      { font-size:.9rem; font-weight:var(--fw-medium); color:var(--color-text); }
+.ud-value.mono { font-family:var(--font-mono); font-size:.82rem; font-weight:400; }
 
-    <dt class="col-sm-3">Role</dt>
-    <dd class="col-sm-9">
-        @{
-            var badgeClass = Model.Role switch
+/* Role chips */
+.role-chip       { display:inline-flex; align-items:center; padding:.16rem .58rem; border-radius:var(--r-pill); font-family:var(--font-mono); font-size:.66rem; font-weight:var(--fw-semi); letter-spacing:.04em; line-height:1.5; }
+.role-admin      { background:#0d1b2a; color:#fff; }
+.role-manager    { background:#1282a2; color:#fff; }
+.role-sales      { background:#415a77; color:#fff; }
+.role-client     { background:#778da9; color:#fff; }
+.role-unassigned { background:#e9ecef; color:#495057; }
+
+/* Footer */
+.ud-footer { padding:1.1rem 2rem; border-top:1px solid var(--color-border); background:#f4f6fb; display:flex; gap:.5rem; }
+
+/* Buttons — clearly visible hover shifts */
+.btn-p {
+    padding:.42rem 1rem; background-color:#1b263b; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-p:hover { background-color:#263f5a; color:#fff; }
+
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+</style>
+}
+
+@{
+    Func<string, string> Ini = n => {
+        if (string.IsNullOrWhiteSpace(n)) return "?";
+        var p = n.Trim().Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+        return p.Length >= 2 ? $"{p[0][0]}{p[^1][0]}" : n.Substring(0, Math.Min(2, n.Length));
+    };
+    Func<string, string> RC = r => r switch {
+        "Admin"   => "role-admin",   "Manager" => "role-manager",
+        "Sales"   => "role-sales",   "Client"  => "role-client",
+        _         => "role-unassigned"
+    };
+    var isClient = Model.Role == "Client";
+}
+
+<a asp-action="Index" class="ud-back">&#8592; Back to Users</a>
+
+<div class="ud-card">
+    <div class="ud-hero">
+        <div class="ud-avatar">@Ini(Model.Name)</div>
+        <div>
+            <p class="ud-hero-name">@Model.Name</p>
+            <p class="ud-hero-email">@Model.Email</p>
+        </div>
+    </div>
+
+    <div class="ud-body">
+        <div class="ud-grid">
+            <div class="ud-field">
+                <div class="ud-label">Username</div>
+                <div class="ud-value mono">@Model.Username</div>
+            </div>
+            <div class="ud-field">
+                <div class="ud-label">Role</div>
+                <div class="ud-value"><span class="role-chip @RC(Model.Role)">@Model.Role</span></div>
+            </div>
+            <div class="ud-field @(isClient ? "no-border" : "span2")">
+                <div class="ud-label">Email</div>
+                <div class="ud-value">@Model.Email</div>
+            </div>
+            @if (isClient)
             {
-                "Admin"      => "text-bg-danger",
-                "Manager"    => "text-bg-warning",
-                "Sales"      => "text-bg-primary",
-                "Client"     => "text-bg-info",
-                "Unassigned" => "text-bg-secondary",
-                _            => "text-bg-light border"
-            };
-        }
-        <span class="badge @badgeClass">@Model.Role</span>
-    </dd>
+                <div class="ud-field no-border">
+                    <div class="ud-label">Linked Client</div>
+                    <div class="ud-value">
+                        @if (!string.IsNullOrWhiteSpace(clientName))
+                        { @clientName }
+                        else
+                        { <span style="color:var(--color-muted)">— not assigned —</span> }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
 
-    @if (Model.Role == "Client")
-    {
-        <dt class="col-sm-3">Linked Client</dt>
-        <dd class="col-sm-9">@(clientName ?? "— not assigned —")</dd>
-    }
-</dl>
-
-<a asp-action="AssignRole" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
-    <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Assign Role
-</a>
-<a asp-action="Index" class="btn btn-secondary ms-2">
-    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to List
-</a>
+    <div class="ud-footer">
+        <a asp-action="AssignRole" asp-route-id="@Model.Id" class="btn-p">Assign Role</a>
+        <a asp-action="Index" class="btn-n">Back to List</a>
+    </div>
+</div>

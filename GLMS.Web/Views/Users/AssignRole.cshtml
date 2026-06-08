@@ -4,43 +4,112 @@
     ViewData["Title"] = "Assign Role";
 }
 
-<h2>Assign Role</h2>
-<hr />
+@section Styles {
+<style>
+/* Users — Assign Role */
+.uar-back { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.uar-back:hover { color:#1b263b; }
 
-<p class="text-muted mb-3">
-    <strong>@Model.UserDisplayName</strong> &mdash; current role:
-    <span class="badge text-bg-secondary">@Model.CurrentRole</span>
-</p>
+.uar-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:460px; }
 
-<div class="row">
-    <div class="col-md-5">
-        <form asp-action="AssignRole" asp-route-id="@Model.UserId">
-            <input type="hidden" asp-for="UserId" />
-            <input type="hidden" asp-for="UserDisplayName" />
-            <input type="hidden" asp-for="CurrentRole" />
+/* Hero */
+.uar-hero    { background:#1b263b; padding:1.25rem 1.75rem; display:flex; align-items:center; gap:.9rem; }
+.uar-avatar  {
+    width:40px; height:40px; border-radius:50%;
+    background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.2);
+    color:#fff; display:inline-flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:.9rem; font-weight:var(--fw-bold);
+    text-transform:uppercase; flex-shrink:0;
+}
+.uar-name    { font-size:1rem; font-weight:var(--fw-semi); color:#fff; margin:0 0 .22rem; }
+.uar-current { font-size:.72rem; color:rgba(255,255,255,.48); margin:0; display:flex; align-items:center; gap:.4rem; }
 
+/* Role chips */
+.role-chip       { display:inline-flex; align-items:center; padding:.16rem .58rem; border-radius:var(--r-pill); font-family:var(--font-mono); font-size:.66rem; font-weight:var(--fw-semi); letter-spacing:.04em; line-height:1.5; }
+.role-admin      { background:#0d1b2a; color:#fff; }
+.role-manager    { background:#1282a2; color:#fff; }
+.role-sales      { background:#415a77; color:#fff; }
+.role-client     { background:#778da9; color:#fff; }
+.role-unassigned { background:#e9ecef; color:#495057; }
+
+/* Body */
+.uar-body { padding:1.5rem 1.75rem; }
+.uar-lbl  {
+    display:block; font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); margin-bottom:.42rem;
+}
+
+/* Footer */
+.uar-footer { padding:1rem 1.75rem; border-top:1px solid var(--color-border); background:#f4f6fb; display:flex; gap:.5rem; }
+
+/* Buttons — clearly visible hover shifts */
+.btn-p {
+    padding:.42rem 1rem; background-color:#1b263b; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-p:hover { background-color:#263f5a; color:#fff; }
+
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+</style>
+}
+
+@{
+    Func<string, string> RC = r => r switch {
+        "Admin"   => "role-admin",   "Manager" => "role-manager",
+        "Sales"   => "role-sales",   "Client"  => "role-client",
+        _         => "role-unassigned"
+    };
+    var initial = string.IsNullOrWhiteSpace(Model.UserDisplayName)
+                  ? "?" : Model.UserDisplayName.Trim().ToUpperInvariant()[..1];
+}
+
+<a asp-action="Index" class="uar-back">&#8592; Back to Users</a>
+
+<div class="uar-card">
+    <div class="uar-hero">
+        <div class="uar-avatar">@initial</div>
+        <div>
+            <p class="uar-name">@Model.UserDisplayName</p>
+            <p class="uar-current">
+                Current role: <span class="role-chip @RC(Model.CurrentRole)">@Model.CurrentRole</span>
+            </p>
+        </div>
+    </div>
+
+    <form asp-action="AssignRole" asp-route-id="@Model.UserId">
+        <input type="hidden" asp-for="UserId" />
+        <input type="hidden" asp-for="UserDisplayName" />
+        <input type="hidden" asp-for="CurrentRole" />
+
+        <div class="uar-body">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <div class="mb-3">
-                <label asp-for="Role" class="form-label">Role</label>
-                <select asp-for="Role" asp-items="Model.RoleOptions" id="roleSelect" class="form-select"></select>
+                <label class="uar-lbl" asp-for="Role">New Role</label>
+                <select asp-for="Role" asp-items="Model.RoleOptions" id="roleSelect" class="form-select form-select-sm"></select>
                 <span asp-validation-for="Role" class="text-danger"></span>
             </div>
 
-            <div class="mb-3" id="clientRow" style="display:none;">
-                <label asp-for="ClientId" class="form-label">Client</label>
-                <select asp-for="ClientId" asp-items="Model.ClientOptions" id="clientSelect" class="form-select"></select>
+            <div id="clientRow" style="display:none;">
+                <label class="uar-lbl" asp-for="ClientId">Link to Client</label>
+                <select asp-for="ClientId" asp-items="Model.ClientOptions" id="clientSelect" class="form-select form-select-sm"></select>
                 <span asp-validation-for="ClientId" class="text-danger"></span>
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save
-            </button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">
-                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel
-            </a>
-        </form>
-    </div>
+        <div class="uar-footer">
+            <button type="submit" class="btn-p">Save Role</button>
+            <a asp-action="Index" class="btn-n">Cancel</a>
+        </div>
+    </form>
 </div>
 
 @section Scripts {
@@ -50,14 +119,12 @@
     <script>
         (function () {
             var roleSelect = document.getElementById('roleSelect');
-            var clientRow = document.getElementById('clientRow');
-
+            var clientRow  = document.getElementById('clientRow');
             function toggleClient() {
                 clientRow.style.display = roleSelect.value === 'Client' ? '' : 'none';
             }
-
             roleSelect.addEventListener('change', toggleClient);
-            toggleClient(); // run on load to handle server-side re-render after validation failure
+            toggleClient();
         })();
     </script>
 }

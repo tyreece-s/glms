@@ -3,76 +3,179 @@
 @{
     ViewData["Title"] = "Users";
     var clientNames = ViewBag.ClientNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var total       = Model.Count;
+    var byRole      = Model.GroupBy(u => u.Role).ToDictionary(g => g.Key, g => g.Count());
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Users</h2>
+@section Styles {
+<style>
+/* 1. Header */
+.u-hd       { display:flex; align-items:center; gap:.7rem; margin-bottom:1.5rem; }
+.u-hd-title { font-size:1.45rem; font-weight:var(--fw-bold); letter-spacing:-.02em; margin:0; }
+.u-hd-count {
+    padding:.18rem .6rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.68rem; font-weight:var(--fw-bold); letter-spacing:.04em;
+}
+
+/* 2. Role stat row */
+.u-stats { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:1.25rem; }
+.u-stat  {
+    display:inline-flex; align-items:center; gap:.32rem;
+    padding:.2rem .62rem; background:#fff; border:1px solid var(--color-border);
+    border-radius:var(--r-pill); font-size:.72rem; font-weight:var(--fw-medium);
+    color:var(--color-muted); white-space:nowrap;
+}
+.u-stat-dot  { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.u-stat strong { color:var(--color-text); font-weight:var(--fw-semi); }
+
+/* 3. Card */
+.u-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; }
+
+/* 4. Table */
+.u-tbl { width:100%; border-collapse:collapse; margin:0; }
+.u-tbl thead th {
+    background:#1b263b; color:#fff; font-family:var(--font-mono);
+    font-size:.65rem; font-weight:var(--fw-semi); text-transform:uppercase;
+    letter-spacing:.1em; padding:.82rem 1rem; border:none; white-space:nowrap;
+}
+.u-tbl tbody tr            { border-bottom:1px solid var(--color-border); }
+.u-tbl tbody tr:last-child { border-bottom:none; }
+.u-tbl tbody tr:hover      { background:#e8ecf4; }
+.u-tbl tbody td            { padding:.76rem 1rem; vertical-align:middle; font-size:.875rem; color:var(--color-text); border:none; }
+
+/* 5. Name cell */
+.u-name-cell { display:flex; align-items:center; gap:.6rem; }
+.u-avatar    {
+    width:30px; height:30px; border-radius:50%;
+    background:#415a77; color:#fff;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:.58rem; font-weight:var(--fw-bold);
+    text-transform:uppercase; flex-shrink:0;
+}
+.u-mono { font-family:var(--font-mono); font-size:.78rem; color:var(--color-muted); }
+
+/* 6. Role chips — fixed palette, do not change */
+.role-chip       { display:inline-flex; align-items:center; padding:.16rem .58rem; border-radius:var(--r-pill); font-family:var(--font-mono); font-size:.66rem; font-weight:var(--fw-semi); letter-spacing:.04em; line-height:1.5; }
+.role-admin      { background:#0d1b2a; color:#fff; }
+.role-manager    { background:#1282a2; color:#fff; }
+.role-sales      { background:#415a77; color:#fff; }
+.role-client     { background:#778da9; color:#fff; }
+.role-unassigned { background:#e9ecef; color:#495057; }
+
+/* 7. Action pills
+      Default:  neutral grey (same as Unassigned chip)
+      Hover:    semantic traffic-light — green / amber / red
+      These are intentionally distinct from role chip colours */
+.u-acts { display:flex; gap:.3rem; }
+.u-act  {
+    padding:.16rem .58rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.63rem;
+    font-weight:var(--fw-semi); letter-spacing:.06em; text-transform:uppercase;
+    text-decoration:none; white-space:nowrap;
+    background-color:#e9ecef; color:#495057;
+    transition:background-color .15s, color .15s;
+}
+.u-act-view:hover { background-color:#166534; color:#fff; }
+.u-act-role:hover { background-color:#92400e; color:#fff; }
+.u-act-del:hover  { background-color:#b00020; color:#fff; }
+
+/* 8. Empty state */
+.u-empty       { padding:3.5rem 2rem; text-align:center; }
+.u-empty-title { font-size:.95rem; font-weight:var(--fw-semi); color:var(--color-text); margin:0 0 .25rem; }
+.u-empty-sub   { font-size:.82rem; color:var(--color-muted); margin:0; }
+</style>
+}
+
+@{
+    Func<string, string> Ini = n => {
+        if (string.IsNullOrWhiteSpace(n)) return "?";
+        var p = n.Trim().Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+        return p.Length >= 2 ? $"{p[0][0]}{p[^1][0]}" : n.Substring(0, Math.Min(2, n.Length));
+    };
+    Func<string, string> RC = r => r switch {
+        "Admin"   => "role-admin",   "Manager" => "role-manager",
+        "Sales"   => "role-sales",   "Client"  => "role-client",
+        _         => "role-unassigned"
+    };
+    var dotMap = new Dictionary<string,string> {
+        ["Admin"]="#0d1b2a", ["Manager"]="#1282a2", ["Sales"]="#415a77",
+        ["Client"]="#778da9", ["Unassigned"]="#adb5bd"
+    };
+}
+
+<div class="u-hd">
+    <h1 class="u-hd-title">Users</h1>
+    <span class="u-hd-count">@total</span>
 </div>
 
-@if (!Model.Any())
+@if (Model.Any())
 {
-    <p class="text-muted">No users found.</p>
-}
-else
-{
-    <table class="table table-bordered table-hover">
-        <thead class="table-dark">
-            <tr>
-                <th><i class="bi bi-person me-1" aria-hidden="true"></i>Name</th>
-                <th><i class="bi bi-at me-1" aria-hidden="true"></i>Username</th>
-                <th><i class="bi bi-envelope me-1" aria-hidden="true"></i>Email</th>
-                <th><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Role</th>
-                <th><i class="bi bi-building me-1" aria-hidden="true"></i>Client</th>
-                <th><i class="bi bi-sliders me-1" aria-hidden="true"></i>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var user in Model)
+    <div class="u-stats">
+        @foreach (var role in new[] { "Admin","Manager","Sales","Client","Unassigned" })
+        {
+            if (byRole.TryGetValue(role, out var cnt) && cnt > 0)
             {
-                <tr>
-                    <td>@user.Name</td>
-                    <td>@user.Username</td>
-                    <td>@user.Email</td>
-                    <td>
-                        @{
-                            var badgeClass = user.Role switch
-                            {
-                                "Admin"      => "text-bg-danger",
-                                "Manager"    => "text-bg-warning",
-                                "Sales"      => "text-bg-primary",
-                                "Client"     => "text-bg-info",
-                                "Unassigned" => "text-bg-secondary",
-                                _            => "text-bg-light border"
-                            };
-                        }
-                        <span class="badge @badgeClass">@user.Role</span>
-                    </td>
-                    <td>
-                        @if (user.ClientId.HasValue && clientNames.TryGetValue(user.ClientId.Value, out var clientName))
-                        {
-                            @clientName
-                        }
-                        else
-                        {
-                            <span class="text-muted">—</span>
-                        }
-                    </td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary"
-                           title="Details" aria-label="View user details">
-                            <i class="bi bi-eye" aria-hidden="true"></i>
-                        </a>
-                        <a asp-action="AssignRole" asp-route-id="@user.Id" class="btn btn-sm btn-outline-secondary"
-                           title="Assign Role" aria-label="Assign role to user">
-                            <i class="bi bi-shield-check" aria-hidden="true"></i>
-                        </a>
-                        <a asp-action="Delete" asp-route-id="@user.Id" class="btn btn-sm btn-outline-danger"
-                           title="Delete" aria-label="Delete user">
-                            <i class="bi bi-trash3" aria-hidden="true"></i>
-                        </a>
-                    </td>
-                </tr>
+                dotMap.TryGetValue(role, out var dot);
+                <span class="u-stat">
+                    <span class="u-stat-dot" style="background:@dot"></span>
+                    @role <strong>@cnt</strong>
+                </span>
             }
-        </tbody>
-    </table>
+        }
+    </div>
 }
+
+<div class="u-card">
+    @if (!Model.Any())
+    {
+        <div class="u-empty">
+            <p class="u-empty-title">No users found</p>
+            <p class="u-empty-sub">Registered users will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <table class="u-tbl">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Client</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="u-name-cell">
+                                <span class="u-avatar">@Ini(user.Name)</span>
+                                <span>@user.Name</span>
+                            </div>
+                        </td>
+                        <td><span class="u-mono">@user.Username</span></td>
+                        <td>@user.Email</td>
+                        <td><span class="role-chip @RC(user.Role)">@user.Role</span></td>
+                        <td>
+                            @if (user.ClientId.HasValue && clientNames.TryGetValue(user.ClientId.Value, out var cname))
+                            { @cname }
+                            else
+                            { <span style="color:var(--color-muted)">—</span> }
+                        </td>
+                        <td>
+                            <div class="u-acts">
+                                <a asp-action="Details"    asp-route-id="@user.Id" class="u-act u-act-view" aria-label="View">View</a>
+                                <a asp-action="AssignRole" asp-route-id="@user.Id" class="u-act u-act-role" aria-label="Assign role">Role</a>
+                                <a asp-action="Delete"     asp-route-id="@user.Id" class="u-act u-act-del"  aria-label="Delete">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
