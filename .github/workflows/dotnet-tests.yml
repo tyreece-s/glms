@@ -65,7 +65,7 @@ jobs:
         run: |
           echo "Waiting for GLMS.API..."
           for i in $(seq 1 20); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/swagger/v1/swagger.json)
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/swagger/v1/swagger.json 2>/dev/null) || true
             if [ "$STATUS" = "200" ]; then
               echo "API ready"
               break
@@ -73,6 +73,11 @@ jobs:
             echo "  attempt $i/20 (status $STATUS)..."
             sleep 5
           done
+          if [ "$STATUS" != "200" ]; then
+            echo "API failed to become ready — dumping logs"
+            docker compose logs glms-api
+            exit 1
+          fi
 
       # Newman API Tests
 
