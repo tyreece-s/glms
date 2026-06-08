@@ -8,7 +8,7 @@ The system is built as a Service-Oriented Architecture: a standalone REST API th
 
 ## Demo video
 
-<!-- Add YouTube link after recording -->
+[https://youtu.be/vZ6G1GWF1hk](https://youtu.be/vZ6G1GWF1hk)
 
 ---
 
