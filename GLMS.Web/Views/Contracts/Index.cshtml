@@ -4,115 +4,322 @@
 @{
     ViewData["Title"] = "Contracts";
     var serviceRequestCounts = ViewBag.ServiceRequestCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var total    = Model.Count;
+    var byStatus = Model.GroupBy(c => c.Status).ToDictionary(g => g.Key, g => g.Count());
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Contracts</h2>
-    <div>
-        <a asp-action="Search" class="btn btn-outline-secondary me-2">
-            <i class="bi bi-funnel me-1" aria-hidden="true"></i>Search / Filter
+@section Styles {
+<style>
+/* 1. Header */
+.ct-hd         { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+.ct-hd-left    { display:flex; align-items:center; gap:.7rem; }
+.ct-hd-title   { font-size:1.45rem; font-weight:var(--fw-bold); letter-spacing:-.02em; margin:0; }
+.ct-hd-count   {
+    padding:.18rem .6rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.68rem; font-weight:var(--fw-bold); letter-spacing:.04em;
+}
+.ct-hd-actions { display:flex; gap:.5rem; align-items:center; }
+.ct-btn-filter {
+    padding:.3rem .75rem; background:transparent; color:var(--color-muted);
+    border:1px solid var(--color-border); border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.66rem; font-weight:var(--fw-semi);
+    letter-spacing:.06em; text-transform:uppercase; text-decoration:none;
+    display:inline-flex; align-items:center; gap:.3rem;
+    transition:border-color .15s, color .15s;
+}
+.ct-btn-filter:hover { border-color:#1b263b; color:#1b263b; }
+.ct-btn-new {
+    padding:.32rem .85rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.66rem; font-weight:var(--fw-semi); letter-spacing:.06em;
+    text-transform:uppercase; text-decoration:none; transition:background-color .15s;
+}
+.ct-btn-new:hover { background:#415a77; color:#fff; }
+
+/* 2. Interactive filter strip */
+.ct-filter-strip { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:1.25rem; }
+.ct-filter-btn {
+    display:inline-flex; align-items:center; gap:.4rem;
+    padding:.24rem .72rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.68rem; font-weight:var(--fw-semi);
+    letter-spacing:.04em; text-transform:uppercase; cursor:pointer;
+    border:1.5px solid; background:#fff;
+    transition:background-color .14s, color .14s, border-color .14s;
+    line-height:1.5;
+}
+.ct-filter-count {
+    font-size:.6rem; background:rgba(0,0,0,.1); border-radius:var(--r-pill);
+    padding:.02rem .3rem; line-height:1.6;
+}
+.ct-filter-btn.ct-filter-active .ct-filter-count { background:rgba(255,255,255,.22); }
+
+.ct-fb-all    { border-color:#1b263b; color:#1b263b; }
+.ct-fb-all.ct-filter-active    { background:#1b263b; color:#fff; }
+.ct-fb-draft  { border-color:#9ca3af; color:#6b7280; }
+.ct-fb-draft.ct-filter-active  { background:#6b7280; color:#fff; border-color:#6b7280; }
+.ct-fb-active { border-color:#16a34a; color:#16a34a; }
+.ct-fb-active.ct-filter-active { background:#16a34a; color:#fff; }
+.ct-fb-expired { border-color:#dc2626; color:#dc2626; }
+.ct-fb-expired.ct-filter-active { background:#dc2626; color:#fff; }
+.ct-fb-onhold { border-color:#d97706; color:#d97706; }
+.ct-fb-onhold.ct-filter-active { background:#d97706; color:#fff; }
+
+/* 3. Card grid */
+.ct-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:.85rem; }
+
+/* 4. Contract card */
+.ct-card {
+    border:1px solid var(--color-border); border-radius:var(--r-md);
+    background:#fff; display:flex; flex-direction:column; overflow:hidden;
+    transition:box-shadow .18s, border-color .18s;
+}
+.ct-card:hover { box-shadow:0 2px 12px rgba(27,38,59,.09); border-color:#c4cde0; }
+
+/* 5. Card body */
+.ct-card-body { padding:1rem 1.1rem; flex:1; display:flex; flex-direction:column; gap:.5rem; }
+.ct-card-top  { display:flex; align-items:center; justify-content:space-between; }
+
+/* Contract-specific status colors — semantic, distinct from other entities */
+.ct-status {
+    display:inline-flex; align-items:center; padding:.15rem .52rem;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+}
+.ct-draft   { background:#f3f4f6; color:#6b7280; }
+.ct-active  { background:#16a34a; color:#fff; }
+.ct-expired { background:#dc2626; color:#fff; }
+.ct-onhold  { background:#d97706; color:#fff; }
+
+/* SLA chip */
+.ct-sla {
+    display:inline-flex; align-items:center; padding:.14rem .48rem;
+    border-radius:var(--r-xs); font-family:var(--font-mono);
+    font-size:.58rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+}
+.ct-sla-standard { background:#e8ecf4; color:#415a77; }
+.ct-sla-express  { background:#ddf0f6; color:#0d6e8a; }
+.ct-sla-premium  { background:#1b263b; color:#fff; }
+
+/* Name, client, dates */
+.ct-name   { font-size:.95rem; font-weight:var(--fw-bold); color:var(--color-text); margin:0; line-height:1.3; }
+.ct-client { display:flex; align-items:center; gap:.35rem; font-size:.8rem; color:var(--color-muted); }
+.ct-client-dot { width:5px; height:5px; border-radius:50%; background:#778da9; flex-shrink:0; }
+.ct-dates  { font-family:var(--font-mono); font-size:.72rem; color:var(--color-muted); margin-top:auto; padding-top:.4rem; }
+
+/* Status dropdown (admin/manager inline) — updated colors */
+.ct-status-form   { display:inline-flex; }
+.ct-status-select {
+    border:none; outline:none; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    letter-spacing:.05em; text-transform:uppercase; padding:.15rem .52rem; cursor:pointer;
+}
+.ct-sel-draft   { background:#f3f4f6; color:#6b7280; }
+.ct-sel-active  { background:#16a34a; color:#fff; }
+.ct-sel-expired { background:#dc2626; color:#fff; }
+.ct-sel-onhold  { background:#d97706; color:#fff; }
+
+/* 6. Card footer */
+.ct-card-foot {
+    padding:.65rem 1.1rem; border-top:1px solid var(--color-border);
+    background:#fafbfc; display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+}
+.ct-foot-left { display:flex; align-items:center; gap:.4rem; }
+.ct-sr-chip {
+    display:inline-flex; align-items:center; gap:.25rem;
+    padding:.12rem .46rem; border-radius:var(--r-pill);
+    background:#e9ecef; color:#495057;
+    font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+}
+.ct-pdf-chip {
+    display:inline-flex; align-items:center; gap:.22rem;
+    padding:.12rem .46rem; border-radius:var(--r-pill);
+    background:#f0e8e8; color:#7a2020;
+    font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    text-decoration:none; transition:background-color .15s;
+}
+.ct-pdf-chip:hover { background:#e5d0d0; color:#7a2020; }
+
+/* 7. Action pills */
+.ct-acts { display:flex; gap:.28rem; }
+.ct-act  {
+    padding:.14rem .5rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.6rem;
+    font-weight:var(--fw-semi); letter-spacing:.06em; text-transform:uppercase;
+    text-decoration:none; white-space:nowrap;
+    background-color:#e9ecef; color:#495057;
+    transition:background-color .15s, color .15s;
+}
+.ct-act-view:hover { background-color:#166534; color:#fff; }
+.ct-act-edit:hover { background-color:#92400e; color:#fff; }
+.ct-act-del:hover  { background-color:#b00020; color:#fff; }
+
+/* 8. Empty / no-filter-results */
+.ct-empty        { padding:4rem 2rem; text-align:center; border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; }
+.ct-empty-title  { font-size:.95rem; font-weight:var(--fw-semi); color:var(--color-text); margin:0 0 .25rem; }
+.ct-empty-sub    { font-size:.82rem; color:var(--color-muted); margin:0; }
+.ct-no-filter    { display:none; padding:3rem 2rem; text-align:center; }
+.ct-no-filter p  { font-size:.85rem; color:var(--color-muted); margin:0; }
+</style>
+}
+
+@{
+    Func<string, string> SC  = s => s switch {
+        "Active" => "ct-active", "Expired" => "ct-expired", "OnHold" => "ct-onhold", _ => "ct-draft"
+    };
+    Func<string, string> SLA = s => s switch {
+        "Express" => "ct-sla-express", "Premium" => "ct-sla-premium", _ => "ct-sla-standard"
+    };
+}
+
+<div class="ct-hd">
+    <div class="ct-hd-left">
+        <h1 class="ct-hd-title">Contracts</h1>
+        <span class="ct-hd-count">@total</span>
+    </div>
+    <div class="ct-hd-actions">
+        <a asp-action="Search" class="ct-btn-filter">
+            <i class="bi bi-funnel" aria-hidden="true"></i> Filter
         </a>
         @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
         {
-            <a asp-action="Create" class="btn btn-primary">
-                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Contract
-            </a>
+            <a asp-action="Create" class="ct-btn-new">+ New Contract</a>
         }
     </div>
 </div>
 
+@if (Model.Any())
+{
+    <div class="ct-filter-strip">
+        <button type="button" class="ct-filter-btn ct-fb-all ct-filter-active" data-filter="all">
+            All <span class="ct-filter-count">@total</span>
+        </button>
+        @foreach (var s in new[] { "Draft", "Active", "Expired", "OnHold" })
+        {
+            var key = (ContractStatus)Enum.Parse(typeof(ContractStatus), s);
+            if (byStatus.TryGetValue(key, out var cnt) && cnt > 0)
+            {
+                <button type="button" class="ct-filter-btn ct-fb-@s.ToLower()" data-filter="@s.ToLower()">
+                    @s <span class="ct-filter-count">@cnt</span>
+                </button>
+            }
+        }
+    </div>
+}
+
 @if (!Model.Any())
 {
-    <p class="text-muted">No contracts yet.</p>
+    <div class="ct-empty">
+        <p class="ct-empty-title">No contracts yet</p>
+        <p class="ct-empty-sub">Contracts will appear here once created.</p>
+    </div>
 }
 else
 {
-    <table class="table table-bordered table-hover">
-        <thead class="table-dark">
-            <tr>
-                <th><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Name</th>
-                <th><i class="bi bi-building me-1" aria-hidden="true"></i>Client</th>
-                <th><i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>Status</th>
-                <th><i class="bi bi-stars me-1" aria-hidden="true"></i>SLA</th>
-                <th><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Start</th>
-                <th><i class="bi bi-calendar-x me-1" aria-hidden="true"></i>End</th>
-                <th><i class="bi bi-list-check me-1" aria-hidden="true"></i>SRs</th>
-                <th><i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>File</th>
-                <th><i class="bi bi-sliders me-1" aria-hidden="true"></i>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var c in Model)
-            {
-                <tr>
-                    <td>@c.Name</td>
-                    <td>@(c.Client?.Name ?? $"Client #{c.ClientId}")</td>
-                    <td>
+    <div class="ct-grid" id="ctGrid">
+        @foreach (var c in Model)
+        {
+            var statusStr = c.Status.ToString();
+            var slaStr    = c.ServiceLevel.ToString();
+            var statusLow = statusStr.ToLower();
+            <div class="ct-card" data-status="@statusLow">
+                <div class="ct-card-body">
+                    <div class="ct-card-top">
                         @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
                         {
-                            <form asp-action="UpdateStatus" asp-route-id="@c.Id" method="post"
-                                  class="d-flex align-items-center gap-1">
+                            <form asp-action="UpdateStatus" asp-route-id="@c.Id" method="post" class="ct-status-form">
                                 @Html.AntiForgeryToken()
-                                <select name="status" class="form-select form-select-sm" style="width:auto;"
+                                <select name="status" class="ct-status-select ct-sel-@statusLow"
                                         onchange="this.form.submit()">
-                                    @foreach (var s in Enum.GetValues<ContractStatus>())
+                                    @foreach (var sv in Enum.GetValues<ContractStatus>())
                                     {
-                                        if (s == c.Status)
-                                        {
-                                            <option value="@s" selected>@s</option>
-                                        }
+                                        if (sv == c.Status)
+                                        { <option value="@sv" selected>@sv</option> }
                                         else
-                                        {
-                                            <option value="@s">@s</option>
-                                        }
+                                        { <option value="@sv">@sv</option> }
                                     }
                                 </select>
                             </form>
                         }
                         else
                         {
-                            <span>@c.Status</span>
+                            <span class="ct-status @SC(statusStr)">@statusStr</span>
                         }
-                    </td>
-                    <td>@c.ServiceLevel</td>
-                    <td>@c.StartDate.ToString("dd MMM yyyy")</td>
-                    <td>@c.EndDate.ToString("dd MMM yyyy")</td>
-                    <td>
-                        <span class="badge text-bg-light border">
-                            @(serviceRequestCounts.TryGetValue(c.Id, out var count) ? count : 0)
+                        <span class="ct-sla @SLA(slaStr)">@slaStr</span>
+                    </div>
+
+                    <p class="ct-name">@c.Name</p>
+
+                    <div class="ct-client">
+                        <span class="ct-client-dot"></span>
+                        <span>@(c.Client?.Name ?? $"Client #{c.ClientId}")</span>
+                    </div>
+
+                    <div class="ct-dates">
+                        @c.StartDate.ToString("dd MMM yyyy") &rarr; @c.EndDate.ToString("dd MMM yyyy")
+                    </div>
+                </div>
+
+                <div class="ct-card-foot">
+                    <div class="ct-foot-left">
+                        <span class="ct-sr-chip">
+                            <i class="bi bi-tools" aria-hidden="true"></i>
+                            @(serviceRequestCounts.TryGetValue(c.Id, out var srCnt) ? srCnt : 0)
                         </span>
-                    </td>
-                    <td>
                         @if (!string.IsNullOrEmpty(c.StoredFileName))
                         {
-                            <a asp-action="Download" asp-route-id="@c.Id" class="btn btn-sm btn-outline-dark">
-                                <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>@c.OriginalFileName
+                            <a asp-action="Download" asp-route-id="@c.Id" class="ct-pdf-chip" aria-label="Download PDF">
+                                <i class="bi bi-filetype-pdf" aria-hidden="true"></i> PDF
                             </a>
                         }
-                        else
-                        {
-                            <span class="text-muted">None</span>
-                        }
-                    </td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary"
-                           title="Details" aria-label="View contract details">
-                            <i class="bi bi-eye" aria-hidden="true"></i>
-                        </a>
+                    </div>
+                    <div class="ct-acts">
+                        <a asp-action="Details" asp-route-id="@c.Id" class="ct-act ct-act-view">View</a>
                         @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
                         {
-                            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary"
-                               title="Edit" aria-label="Edit contract">
-                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                            </a>
-                            <a asp-action="Delete" asp-route-id="@c.Id" class="btn btn-sm btn-outline-danger"
-                               title="Delete" aria-label="Delete contract">
-                                <i class="bi bi-trash3" aria-hidden="true"></i>
-                            </a>
+                            <a asp-action="Edit"   asp-route-id="@c.Id" class="ct-act ct-act-edit">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@c.Id" class="ct-act ct-act-del">Delete</a>
                         }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="ct-no-filter" id="ctNoFilter">
+        <p>No contracts with this status.</p>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    /* Status filter */
+    var filterBtns = document.querySelectorAll('.ct-filter-btn');
+    var cards      = document.querySelectorAll('#ctGrid .ct-card');
+    var noFilter   = document.getElementById('ctNoFilter');
+
+    filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            filterBtns.forEach(function (b) { b.classList.remove('ct-filter-active'); });
+            btn.classList.add('ct-filter-active');
+
+            var filter  = btn.dataset.filter;
+            var visible = 0;
+            cards.forEach(function (card) {
+                var show = filter === 'all' || card.dataset.status === filter;
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            if (noFilter) noFilter.style.display = visible === 0 ? 'block' : 'none';
+        });
+    });
+
+    /* Status select color sync */
+    document.querySelectorAll('.ct-status-select').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            sel.className = 'ct-status-select ct-sel-' + sel.value.toLowerCase();
+        });
+    });
+})();
+</script>
 }

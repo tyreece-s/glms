@@ -4,81 +4,138 @@
     ViewData["Title"] = "Edit Contract";
 }
 
-<h2>Edit Contract</h2>
-<hr />
+@section Styles {
+<style>
+/* Contracts — Edit */
+.cf-back { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.cf-back:hover { color:#1b263b; }
 
-<div class="row">
-    <div class="col-md-7">
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+.cf-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:600px; }
+
+.cf-hero       { background:#1b263b; padding:1.35rem 1.75rem; display:flex; align-items:center; gap:.9rem; }
+.cf-hero-icon  {
+    width:42px; height:42px; border-radius:var(--r-sm);
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18);
+    color:#fff; display:inline-flex; align-items:center; justify-content:center;
+    font-size:1.2rem; flex-shrink:0;
+}
+.cf-hero-title { font-size:1.05rem; font-weight:var(--fw-bold); color:#fff; margin:0 0 .15rem; }
+.cf-hero-sub   { font-size:.72rem; color:rgba(255,255,255,.45); margin:0; font-family:var(--font-mono); }
+
+.cf-body { padding:1.5rem 1.75rem; }
+.cf-lbl  {
+    display:block; font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); margin-bottom:.38rem;
+}
+.cf-row2 { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+
+.cf-pdf-current {
+    display:inline-flex; align-items:center; gap:.3rem;
+    padding:.3rem .75rem; border-radius:var(--r-sm);
+    background:#f0e8e8; color:#7a2020; font-size:.82rem;
+    font-weight:var(--fw-medium); text-decoration:none; transition:background-color .15s;
+}
+.cf-pdf-current:hover { background:#e5d0d0; color:#7a2020; }
+.cf-pdf-note { font-family:var(--font-mono); font-size:.68rem; color:var(--color-muted); margin-top:.35rem; }
+.cf-file-hint { font-size:.75rem; color:var(--color-muted); margin-top:.3rem; font-family:var(--font-mono); }
+
+.cf-footer { padding:1rem 1.75rem; border-top:1px solid var(--color-border); background:#f4f6fb; display:flex; gap:.5rem; }
+.btn-p {
+    padding:.42rem 1rem; background-color:#1b263b; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-p:hover { background-color:#263f5a; color:#fff; }
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+</style>
+}
+
+<a asp-action="Index" class="cf-back">&#8592; Back to Contracts</a>
+
+<div class="cf-card">
+    <div class="cf-hero">
+        <div class="cf-hero-icon">
+            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+        </div>
+        <div>
+            <p class="cf-hero-title">Edit Contract</p>
+            <p class="cf-hero-sub">@Model.Name</p>
+        </div>
+    </div>
+
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <div class="cf-body">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-            <input type="hidden" asp-for="Id" />
-
             <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" />
+                <label asp-for="Name" class="cf-lbl"></label>
+                <input asp-for="Name" class="form-control form-control-sm" />
                 <span asp-validation-for="Name" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="ClientId" class="form-label">Client</label>
-                @Html.DropDownListFor(m => m.ClientId, Model.ClientOptions, "— Select a Client —", new { @class = "form-select" })
+                <label asp-for="ClientId" class="cf-lbl">Client</label>
+                @Html.DropDownListFor(m => m.ClientId, Model.ClientOptions, "— Select a Client —", new { @class = "form-select form-select-sm" })
                 <span asp-validation-for="ClientId" class="text-danger"></span>
             </div>
 
-            <div class="row">
-                <div class="col mb-3">
-                    <label asp-for="StartDate" class="form-label"></label>
-                    <input asp-for="StartDate" class="form-control" type="date" />
+            <div class="cf-row2 mb-3">
+                <div>
+                    <label asp-for="StartDate" class="cf-lbl"></label>
+                    <input asp-for="StartDate" class="form-control form-control-sm" type="date" />
                     <span asp-validation-for="StartDate" class="text-danger"></span>
                 </div>
-                <div class="col mb-3">
-                    <label asp-for="EndDate" class="form-label"></label>
-                    <input asp-for="EndDate" class="form-control" type="date" />
+                <div>
+                    <label asp-for="EndDate" class="cf-lbl"></label>
+                    <input asp-for="EndDate" class="form-control form-control-sm" type="date" />
                     <span asp-validation-for="EndDate" class="text-danger"></span>
                 </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="ServiceLevel" class="form-label">SLA</label>
-                <select asp-for="ServiceLevel" asp-items="Model.ServiceLevelOptions" class="form-select"></select>
+            <div class="cf-row2 mb-3">
+                <div>
+                    <label asp-for="ServiceLevel" class="cf-lbl">SLA</label>
+                    <select asp-for="ServiceLevel" asp-items="Model.ServiceLevelOptions" class="form-select form-select-sm"></select>
+                </div>
+                <div>
+                    <label asp-for="Status" class="cf-lbl"></label>
+                    <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select form-select-sm"></select>
+                </div>
             </div>
 
             <div class="mb-3">
-                <label asp-for="Status" class="form-label"></label>
-                <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select"></select>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Signed Agreement (PDF)</label>
-
+                <label class="cf-lbl">Signed Agreement (PDF)</label>
                 @if (!string.IsNullOrEmpty(Model.OriginalFileName))
                 {
-                    <div class="form-control-plaintext">
-                        <a asp-controller="Contracts" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">
-                            <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>@Model.OriginalFileName
+                    <div>
+                        <a asp-controller="Contracts" asp-action="Download" asp-route-id="@Model.Id" class="cf-pdf-current">
+                            <i class="bi bi-filetype-pdf" aria-hidden="true"></i>@Model.OriginalFileName
                         </a>
-                    </div>
-                    <div class="form-text text-muted">
-                        Signed agreements cannot be replaced once uploaded.
+                        <p class="cf-pdf-note">Signed agreements cannot be replaced once uploaded.</p>
                     </div>
                 }
                 else
                 {
-                    <input asp-for="File" class="form-control" type="file" accept=".pdf" />
-                    <div class="form-text">No agreement uploaded yet. Upload a PDF to attach one.</div>
+                    <input asp-for="File" class="form-control form-control-sm" type="file" accept=".pdf" />
+                    <p class="cf-file-hint">No agreement uploaded yet. Upload a PDF to attach one.</p>
                     <span asp-validation-for="File" class="text-danger"></span>
                 }
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save
-            </button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">
-                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel
-            </a>
-        </form>
-    </div>
+        <div class="cf-footer">
+            <button type="submit" class="btn-p">Save Changes</button>
+            <a asp-action="Index" class="btn-n">Cancel</a>
+        </div>
+    </form>
 </div>
 
 @section Scripts {

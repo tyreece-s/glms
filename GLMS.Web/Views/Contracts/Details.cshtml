@@ -4,103 +4,224 @@
     ViewData["Title"] = "Contract Details";
 }
 
-<div class="pb-5">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Contract Details</h2>
-        <div>
-            @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
-            {
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
-                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit
-                </a>
-            }
-            <a asp-action="Index" class="btn btn-secondary ms-2">
-                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to List
-            </a>
+@section Styles {
+<style>
+/* Contracts — Details */
+.cdet-back { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.cdet-back:hover { color:#1b263b; }
+
+.cdet-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:720px; }
+
+/* Hero */
+.cdet-hero      { background:#1b263b; padding:1.75rem 2rem; }
+.cdet-hero-top  { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:.6rem; }
+.cdet-hero-name { font-size:1.2rem; font-weight:var(--fw-bold); color:#fff; margin:0; letter-spacing:-.015em; line-height:1.25; }
+.cdet-hero-meta { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.cdet-hero-client { font-family:var(--font-mono); font-size:.72rem; color:rgba(255,255,255,.48); margin:0; }
+
+/* Status badges */
+.ct-status {
+    display:inline-flex; align-items:center; padding:.15rem .52rem;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+}
+.ct-draft   { background:rgba(255,255,255,.1); color:rgba(255,255,255,.65); border:1px solid rgba(255,255,255,.18); }
+.ct-active  { background:#16a34a; color:#fff; }
+.ct-expired { background:#dc2626; color:#fff; }
+.ct-onhold  { background:#d97706; color:#fff; }
+
+/* SLA chip */
+.ct-sla {
+    display:inline-flex; align-items:center; padding:.14rem .48rem;
+    border-radius:var(--r-xs); font-family:var(--font-mono);
+    font-size:.58rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+}
+.ct-sla-standard { background:rgba(65,90,119,.35); color:#c8d8ea; }
+.ct-sla-express  { background:rgba(18,130,162,.35); color:#a8dcea; }
+.ct-sla-premium  { background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.2); }
+
+/* Field grid */
+.cdet-body  { padding:1.5rem 2rem; }
+.cdet-grid  { display:grid; grid-template-columns:1fr 1fr; gap:0 1.5rem; }
+.cdet-field { padding:.82rem 0; border-bottom:1px solid var(--color-border); }
+.cdet-field.no-border { border-bottom:none; }
+.cdet-field.span2     { grid-column:1/-1; }
+.cdet-label { font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); margin-bottom:.28rem; }
+.cdet-value      { font-size:.9rem; font-weight:var(--fw-medium); color:var(--color-text); }
+.cdet-value.mono { font-family:var(--font-mono); font-size:.82rem; font-weight:400; }
+
+/* PDF link */
+.cdet-pdf {
+    display:inline-flex; align-items:center; gap:.3rem;
+    padding:.3rem .75rem; border-radius:var(--r-sm);
+    background:#f0e8e8; color:#7a2020; font-size:.82rem;
+    font-weight:var(--fw-medium); text-decoration:none; transition:background-color .15s;
+}
+.cdet-pdf:hover { background:#e5d0d0; color:#7a2020; }
+
+/* Footer */
+.cdet-footer { padding:1.1rem 2rem; border-top:1px solid var(--color-border); background:#f4f6fb; display:flex; gap:.5rem; }
+.btn-p {
+    padding:.42rem 1rem; background-color:#1b263b; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-p:hover { background-color:#263f5a; color:#fff; }
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+
+/* Service Requests section */
+.cdet-sr { margin-top:1.5rem; max-width:720px; }
+.cdet-sr-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:.75rem; }
+.cdet-sr-title {
+    font-family:var(--font-mono); font-size:.78rem; font-weight:var(--fw-semi);
+    text-transform:uppercase; letter-spacing:.08em; color:var(--color-muted); margin:0;
+}
+.cdet-sr-new {
+    padding:.28rem .72rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.06em;
+    text-transform:uppercase; text-decoration:none; transition:background-color .15s;
+}
+.cdet-sr-new:hover { background:#415a77; color:#fff; }
+
+.cdet-sr-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:.7rem; }
+.cdet-sr-card {
+    border:1px solid var(--color-border); border-radius:var(--r-md);
+    background:#fff; padding:1rem 1.1rem; display:flex; flex-direction:column; gap:.45rem;
+}
+.cdet-sr-id   { font-family:var(--font-mono); font-size:.68rem; color:var(--color-muted); margin:0; }
+.cdet-sr-desc { font-size:.88rem; font-weight:var(--fw-semi); color:var(--color-text); margin:0; line-height:1.35; }
+.cdet-sr-meta { display:flex; gap:.4rem; flex-wrap:wrap; }
+.cdet-sr-badge {
+    padding:.1rem .48rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    background:#e9ecef; color:#495057; white-space:nowrap;
+}
+.cdet-sr-badge.inprogress { background:#1282a2; color:#fff; }
+.cdet-sr-badge.completed  { background:#166534; color:#fff; }
+.cdet-sr-badge.cancelled  { background:#6c757d; color:#fff; }
+.cdet-sr-cost { font-family:var(--font-mono); font-size:.72rem; color:var(--color-muted); }
+.cdet-sr-acts { margin-top:.15rem; }
+.cdet-sr-act  {
+    padding:.14rem .52rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    letter-spacing:.05em; text-transform:uppercase; text-decoration:none;
+    background:#e9ecef; color:#495057; transition:background-color .15s, color .15s;
+    white-space:nowrap; display:inline-flex;
+}
+.cdet-sr-act:hover { background:#1b263b; color:#fff; }
+
+.cdet-sr-empty { font-size:.85rem; color:var(--color-muted); font-style:italic; padding:.5rem 0; }
+</style>
+}
+
+@{
+    Func<string, string> SC  = s => s switch {
+        "Active" => "ct-active", "Expired" => "ct-expired", "OnHold" => "ct-onhold", _ => "ct-draft"
+    };
+    Func<string, string> SLA = s => s switch {
+        "Express" => "ct-sla-express", "Premium" => "ct-sla-premium", _ => "ct-sla-standard"
+    };
+    Func<string, string> SRS = s => s switch {
+        "InProgress" => "inprogress", "Completed" => "completed", "Cancelled" => "cancelled", _ => ""
+    };
+    var statusStr = Model.Status.ToString();
+    var slaStr    = Model.ServiceLevel.ToString();
+}
+
+<a asp-action="Index" class="cdet-back">&#8592; Back to Contracts</a>
+
+<div class="cdet-card">
+    <div class="cdet-hero">
+        <div class="cdet-hero-top">
+            <p class="cdet-hero-name">@Model.Name</p>
+            <div style="display:flex;gap:.4rem;flex-shrink:0;flex-wrap:wrap;">
+                <span class="ct-status @SC(statusStr)">@statusStr</span>
+                <span class="ct-sla @SLA(slaStr)">@slaStr</span>
+            </div>
+        </div>
+        <p class="cdet-hero-client">@(Model.Client?.Name ?? $"Client #{Model.ClientId}")</p>
+    </div>
+
+    <div class="cdet-body">
+        <div class="cdet-grid">
+            <div class="cdet-field">
+                <div class="cdet-label">Start Date</div>
+                <div class="cdet-value mono">@Model.StartDate.ToString("dd MMM yyyy")</div>
+            </div>
+            <div class="cdet-field">
+                <div class="cdet-label">End Date</div>
+                <div class="cdet-value mono">@Model.EndDate.ToString("dd MMM yyyy")</div>
+            </div>
+            <div class="cdet-field no-border span2">
+                <div class="cdet-label">Signed Agreement</div>
+                <div class="cdet-value">
+                    @if (!string.IsNullOrEmpty(Model.StoredFileName))
+                    {
+                        <a asp-action="Download" asp-route-id="@Model.Id" class="cdet-pdf">
+                            <i class="bi bi-filetype-pdf" aria-hidden="true"></i>@Model.OriginalFileName
+                        </a>
+                    }
+                    else
+                    {
+                        <span style="color:var(--color-muted)">None uploaded</span>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 
-    <hr />
-
-    <dl class="row">
-    <dt class="col-sm-3">Name</dt>
-    <dd class="col-sm-9">@Model.Name</dd>
-
-    <dt class="col-sm-3">Client</dt>
-    <dd class="col-sm-9">@(Model.Client?.Name ?? $"Client #{Model.ClientId}")</dd>
-
-    <dt class="col-sm-3">Status</dt>
-    <dd class="col-sm-9">
-        <span class="badge @(Model.Status.ToString() == "Active" ? "bg-success" :
-                                                       Model.Status.ToString() == "Expired" ? "bg-danger" :
-                                                       Model.Status.ToString() == "OnHold" ? "bg-warning text-dark" :
-                                                       "bg-secondary")">
-            @Model.Status
-        </span>
-    </dd>
-
-    <dt class="col-sm-3">SLA</dt>
-    <dd class="col-sm-9">@Model.ServiceLevel</dd>
-
-    <dt class="col-sm-3">Start Date</dt>
-    <dd class="col-sm-9">@Model.StartDate.ToString("dd MMM yyyy")</dd>
-
-    <dt class="col-sm-3">End Date</dt>
-    <dd class="col-sm-9">@Model.EndDate.ToString("dd MMM yyyy")</dd>
-
-    <dt class="col-sm-3">Signed Agreement</dt>
-    <dd class="col-sm-9">
-        @if (!string.IsNullOrEmpty(Model.StoredFileName))
+    <div class="cdet-footer">
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
         {
-            <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-dark">
-                <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>@Model.OriginalFileName
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-p">Edit Contract</a>
+        }
+        <a asp-action="Index" class="btn-n">Back to List</a>
+    </div>
+</div>
+
+<div class="cdet-sr">
+    <div class="cdet-sr-hd">
+        <p class="cdet-sr-title">Service Requests (@Model.ServiceRequests.Count())</p>
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
+        {
+            <a asp-controller="ServiceRequests" asp-action="Create" asp-route-contractId="@Model.Id" class="cdet-sr-new">
+                + New SR
             </a>
         }
-        else
-        {
-            <span class="text-muted">None uploaded</span>
-        }
-    </dd>
-    </dl>
-
-    <hr />
-
-    <h4 class="mb-3">Service Requests</h4>
+    </div>
 
     @if (!Model.ServiceRequests.Any())
     {
-        <p class="text-muted">No service requests linked to this contract.</p>
+        <p class="cdet-sr-empty">No service requests linked to this contract yet.</p>
     }
     else
     {
-        <div class="row g-3 mb-3">
+        <div class="cdet-sr-grid">
             @foreach (var sr in Model.ServiceRequests.OrderByDescending(s => s.CreatedAt))
             {
-                <div class="col-md-6">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h5 class="card-title mb-3">
-                                <i class="bi bi-tools me-2 text-accent" aria-hidden="true"></i>Service Request #@sr.Id
-                            </h5>
-                            <p class="mb-1"><strong>Description:</strong> @sr.Description</p>
-                            <p class="mb-1"><strong>Status:</strong> @sr.Status</p>
-                            <p class="mb-1"><strong>Original:</strong> @sr.CostOriginal.ToString("N2") @sr.OriginalCurrency</p>
-                            <p class="mb-3"><strong>ZAR:</strong> R @sr.CostZar.ToString("N2")</p>
-                            <p class="mb-3"><strong>Created:</strong> @sr.CreatedAt.ToString("dd MMM yyyy")</p>
-                            <a asp-controller="ServiceRequests" asp-action="Details" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-eye me-1" aria-hidden="true"></i>Open
-                            </a>
-                        </div>
+                var srStatus = sr.Status.ToString();
+                <div class="cdet-sr-card">
+                    <p class="cdet-sr-id">SR #@sr.Id &middot; @sr.CreatedAt.ToString("dd MMM yyyy")</p>
+                    <p class="cdet-sr-desc">@sr.Description</p>
+                    <div class="cdet-sr-meta">
+                        <span class="cdet-sr-badge @SRS(srStatus)">@srStatus</span>
+                    </div>
+                    <span class="cdet-sr-cost">
+                        @sr.CostOriginal.ToString("N2") @sr.OriginalCurrency &nbsp;&middot;&nbsp; R @sr.CostZar.ToString("N2")
+                    </span>
+                    <div class="cdet-sr-acts">
+                        <a asp-controller="ServiceRequests" asp-action="Details" asp-route-id="@sr.Id" class="cdet-sr-act">Open</a>
                     </div>
                 </div>
-        }
-    </div>
-    }
-
-    @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
-    {
-        <a asp-controller="ServiceRequests" asp-action="Create" asp-route-contractId="@Model.Id" class="btn btn-primary mt-2 mb-4">
-            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Service Request
-        </a>
+            }
+        </div>
     }
 </div>

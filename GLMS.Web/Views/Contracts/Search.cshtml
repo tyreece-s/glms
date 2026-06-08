@@ -1,95 +1,201 @@
+@using GLMS.Web.Models.Enums
 @model GLMS.Web.ViewModels.ContractSearchViewModel
 
 @{
     ViewData["Title"] = "Search Contracts";
+    var hasResults = Model.Results != null;
+    var resultCount = Model.Results?.Count ?? 0;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Search Contracts</h2>
-    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+@section Styles {
+<style>
+/* Search — shared ct- tokens imported from site css; page-specific below */
+.cs-back { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.cs-back:hover { color:#1b263b; }
+
+/* Filter panel */
+.cs-filter { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; margin-bottom:1.5rem; }
+.cs-filter-head {
+    background:#1b263b; padding:.85rem 1.5rem;
+    display:flex; align-items:center; gap:.6rem;
+}
+.cs-filter-title {
+    font-family:var(--font-mono); font-size:.72rem; font-weight:var(--fw-semi);
+    text-transform:uppercase; letter-spacing:.1em; color:#fff; margin:0;
+}
+.cs-filter-body { padding:1.25rem 1.5rem; }
+.cs-filter-row  { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:.75rem; align-items:end; }
+.cs-lbl {
+    display:block; font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); margin-bottom:.38rem;
+}
+.cs-btn-run {
+    padding:.52rem 1.25rem; background:#1b263b; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); cursor:pointer;
+    transition:background-color .15s; white-space:nowrap;
+}
+.cs-btn-run:hover { background:#415a77; color:#fff; }
+
+/* Results header */
+.cs-results-hd { display:flex; align-items:center; gap:.6rem; margin-bottom:1rem; }
+.cs-results-title { font-size:1rem; font-weight:var(--fw-semi); margin:0; }
+.cs-results-badge {
+    padding:.16rem .6rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.65rem; font-weight:var(--fw-bold); letter-spacing:.04em;
+}
+
+/* Reuse ct- card tokens — duplicated here so this page is self-contained */
+.ct-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:.85rem; }
+.ct-card {
+    border:1px solid var(--color-border); border-radius:var(--r-md);
+    background:#fff; display:flex; flex-direction:column; overflow:hidden;
+    transition:box-shadow .18s, border-color .18s;
+}
+.ct-card:hover { box-shadow:0 2px 12px rgba(27,38,59,.09); border-color:#c4cde0; }
+.ct-card-body { padding:1rem 1.1rem; flex:1; display:flex; flex-direction:column; gap:.5rem; }
+.ct-card-top  { display:flex; align-items:center; justify-content:space-between; }
+.ct-status {
+    display:inline-flex; align-items:center; padding:.15rem .52rem;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+}
+.ct-draft   { background:#f3f4f6; color:#6b7280; }
+.ct-active  { background:#16a34a; color:#fff; }
+.ct-expired { background:#dc2626; color:#fff; }
+.ct-onhold  { background:#d97706; color:#fff; }
+.ct-sla {
+    display:inline-flex; align-items:center; padding:.14rem .48rem;
+    border-radius:var(--r-xs); font-family:var(--font-mono);
+    font-size:.58rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+}
+.ct-sla-standard { background:#e8ecf4; color:#415a77; }
+.ct-sla-express  { background:#ddf0f6; color:#0d6e8a; }
+.ct-sla-premium  { background:#1b263b; color:#fff; }
+.ct-name   { font-size:.95rem; font-weight:var(--fw-bold); color:var(--color-text); margin:0; line-height:1.3; }
+.ct-client { display:flex; align-items:center; gap:.35rem; font-size:.8rem; color:var(--color-muted); }
+.ct-client-dot { width:5px; height:5px; border-radius:50%; background:#778da9; flex-shrink:0; }
+.ct-dates  { font-family:var(--font-mono); font-size:.72rem; color:var(--color-muted); margin-top:auto; padding-top:.4rem; }
+.ct-card-foot {
+    padding:.65rem 1.1rem; border-top:1px solid var(--color-border);
+    background:#fafbfc; display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+}
+.ct-acts { display:flex; gap:.28rem; }
+.ct-act  {
+    padding:.14rem .5rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.6rem;
+    font-weight:var(--fw-semi); letter-spacing:.06em; text-transform:uppercase;
+    text-decoration:none; white-space:nowrap;
+    background-color:#e9ecef; color:#495057;
+    transition:background-color .15s, color .15s;
+}
+.ct-act-view:hover { background-color:#166534; color:#fff; }
+.ct-act-edit:hover { background-color:#92400e; color:#fff; }
+
+/* Empty result */
+.cs-no-results { padding:3rem 2rem; text-align:center; border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; }
+.cs-no-results-title { font-size:.9rem; font-weight:var(--fw-semi); color:var(--color-text); margin:0 0 .25rem; }
+.cs-no-results-sub   { font-size:.82rem; color:var(--color-muted); margin:0; }
+
+@@media (max-width: 720px) {
+    .cs-filter-row { grid-template-columns:1fr 1fr; }
+    .cs-btn-run { grid-column:1/-1; }
+}
+</style>
+}
+
+@{
+    Func<string, string> SC  = s => s switch {
+        "Active" => "ct-active", "Expired" => "ct-expired", "OnHold" => "ct-onhold", _ => "ct-draft"
+    };
+    Func<string, string> SLA = s => s switch {
+        "Express" => "ct-sla-express", "Premium" => "ct-sla-premium", _ => "ct-sla-standard"
+    };
+}
+
+<a asp-action="Index" class="cs-back">&#8592; Back to Contracts</a>
+
+<div class="cs-filter">
+    <div class="cs-filter-head">
+        <i class="bi bi-funnel" style="color:rgba(255,255,255,.6)" aria-hidden="true"></i>
+        <p class="cs-filter-title">Filter Contracts</p>
+    </div>
+    <div class="cs-filter-body">
+        <form asp-action="Search" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="cs-filter-row">
+                <div>
+                    <label asp-for="Status" class="cs-lbl">Status</label>
+                    <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select form-select-sm"></select>
+                </div>
+                <div>
+                    <label asp-for="From" class="cs-lbl">Start Date From</label>
+                    <input asp-for="From" class="form-control form-control-sm" type="date" />
+                </div>
+                <div>
+                    <label asp-for="To" class="cs-lbl">End Date To</label>
+                    <input asp-for="To" class="form-control form-control-sm" type="date" />
+                </div>
+                <div>
+                    <button type="submit" class="cs-btn-run">Search</button>
+                </div>
+            </div>
+        </form>
+    </div>
 </div>
 
-<hr />
-
-<form asp-action="Search" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-    <div class="row g-3 align-items-end mb-4">
-
-        <div class="col-md-3">
-            <label asp-for="Status" class="form-label">Status</label>
-            <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select"></select>
-        </div>
-
-        <div class="col-md-3">
-            <label asp-for="From" class="form-label">Start Date From</label>
-            <input asp-for="From" class="form-control" type="date" />
-        </div>
-
-        <div class="col-md-3">
-            <label asp-for="To" class="form-label">End Date To</label>
-            <input asp-for="To" class="form-control" type="date" />
-        </div>
-
-        <div class="col-md-3">
-            <button type="submit" class="btn btn-primary w-100">Search</button>
-        </div>
-
-    </div>
-</form>
-
-@* Results section — only rendered after a POST *@
-@if (Model.Results != null)
+@if (hasResults)
 {
-    <hr />
-    <h4>Results <span class="badge bg-secondary">@Model.Results.Count</span></h4>
+    <div class="cs-results-hd">
+        <p class="cs-results-title">Results</p>
+        <span class="cs-results-badge">@resultCount</span>
+    </div>
 
-    @if (!Model.Results.Any())
+    @if (resultCount == 0)
     {
-        <p class="text-muted">No contracts matched your search criteria.</p>
+        <div class="cs-no-results">
+            <p class="cs-no-results-title">No contracts matched</p>
+            <p class="cs-no-results-sub">Try adjusting the filters above.</p>
+        </div>
     }
     else
     {
-        <table class="table table-bordered table-hover">
-            <thead class="table-dark">
-                <tr>
-                    <th><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Name</th>
-                    <th><i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>Status</th>
-                    <th><i class="bi bi-stars me-1" aria-hidden="true"></i>SLA</th>
-                    <th><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Start</th>
-                    <th><i class="bi bi-calendar-x me-1" aria-hidden="true"></i>End</th>
-                    <th><i class="bi bi-sliders me-1" aria-hidden="true"></i>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var c in Model.Results)
-                {
-                    <tr>
-                        <td>@c.Name</td>
-                        <td>
-                            <span class="badge @(c.Status.ToString() == "Active" ? "bg-success" :
-                                                                                                                   c.Status.ToString() == "Expired" ? "bg-danger" :
-                                                                                                                   c.Status.ToString() == "OnHold" ? "bg-warning text-dark" :
-                                                                                                                   "bg-secondary")">
-                                @c.Status
-                            </span>
-                        </td>
-                        <td>@c.ServiceLevel</td>
-                        <td>@c.StartDate.ToString("dd MMM yyyy")</td>
-                        <td>@c.EndDate.ToString("dd MMM yyyy")</td>
-                        <td>
-                            <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary"
-                               title="Details" aria-label="View contract details">
-                                <i class="bi bi-eye" aria-hidden="true"></i>
-                            </a>
-                            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary"
-                               title="Edit" aria-label="Edit contract">
-                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                            </a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <div class="ct-grid">
+            @foreach (var c in Model.Results!)
+            {
+                var statusStr = c.Status.ToString();
+                var slaStr    = c.ServiceLevel.ToString();
+                <div class="ct-card">
+                    <div class="ct-card-body">
+                        <div class="ct-card-top">
+                            <span class="ct-status @SC(statusStr)">@statusStr</span>
+                            <span class="ct-sla @SLA(slaStr)">@slaStr</span>
+                        </div>
+                        <p class="ct-name">@c.Name</p>
+                        @if (c.Client != null)
+                        {
+                            <div class="ct-client">
+                                <span class="ct-client-dot"></span>
+                                <span>@c.Client.Name</span>
+                            </div>
+                        }
+                        <div class="ct-dates">
+                            @c.StartDate.ToString("dd MMM yyyy") &rarr; @c.EndDate.ToString("dd MMM yyyy")
+                        </div>
+                    </div>
+                    <div class="ct-card-foot">
+                        <span></span>
+                        <div class="ct-acts">
+                            <a asp-action="Details" asp-route-id="@c.Id" class="ct-act ct-act-view">View</a>
+                            @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@c.Id" class="ct-act ct-act-edit">Edit</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     }
 }
