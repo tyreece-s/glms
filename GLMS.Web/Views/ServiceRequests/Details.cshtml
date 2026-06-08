@@ -4,68 +4,147 @@
     ViewData["Title"] = "Service Request Details";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Service Request Details</h2>
-    <div>
-        @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
-        {
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
-                <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit
-            </a>
-        }
-        <a asp-action="Index" class="btn btn-secondary ms-2">
-            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to List
+@section Styles {
+<style>
+/* 1. Back link */
+.sr-back       { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.sr-back:hover { color:#1b263b; }
+
+/* 2. Card */
+.sr-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:680px; }
+
+/* 3. Hero */
+.sr-hero      { background:#1b263b; padding:1.75rem 2rem; }
+.sr-hero-top  { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:.6rem; }
+.sr-hero-id   { font-family:var(--font-mono); font-size:.72rem; color:rgba(255,255,255,.45); margin:0 0 .25rem; letter-spacing:.06em; }
+.sr-hero-desc { font-size:1.05rem; font-weight:var(--fw-semi); color:#fff; margin:0; line-height:1.35; max-width:38ch; }
+.sr-hero-link { font-family:var(--font-mono); font-size:.72rem; color:rgba(255,255,255,.48); text-decoration:none; margin:0; transition:color .15s; }
+.sr-hero-link:hover { color:rgba(255,255,255,.75); }
+
+/* 4. Status badge */
+.sr-status {
+    display:inline-flex; align-items:center; padding:.15rem .52rem;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+    flex-shrink:0;
+}
+.sr-pending    { background:#d97706; color:#fff; }
+.sr-inprogress { background:#2563eb; color:#fff; }
+.sr-completed  { background:#16a34a; color:#fff; }
+.sr-cancelled  { background:rgba(255,255,255,.12); color:rgba(255,255,255,.65); border:1px solid rgba(255,255,255,.2); }
+
+/* 5. Body */
+.sr-body { padding:1.5rem 2rem; display:flex; flex-direction:column; gap:1.1rem; }
+
+.sr-section-lbl { font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); margin-bottom:.4rem; }
+.sr-desc-text   { font-size:.9rem; color:var(--color-text); line-height:1.6; margin:0; }
+
+/* 6. Financial panel */
+.sr-fin { border:1px solid var(--color-border); border-radius:var(--r-sm); overflow:hidden; }
+.sr-fin-row {
+    display:grid; grid-template-columns:1fr 1fr 1fr; border-bottom:1px solid var(--color-border);
+}
+.sr-fin-row:last-child { border-bottom:none; }
+.sr-fin-cell { padding:.75rem 1rem; }
+.sr-fin-cell + .sr-fin-cell { border-left:1px solid var(--color-border); }
+.sr-fin-lbl  { font-family:var(--font-mono); font-size:.58rem; font-weight:var(--fw-semi); text-transform:uppercase; letter-spacing:.1em; color:var(--color-muted); margin-bottom:.22rem; }
+.sr-fin-val  { font-family:var(--font-mono); font-size:.88rem; font-weight:var(--fw-bold); color:var(--color-text); }
+.sr-fin-val.accent { color:#1b263b; font-size:.95rem; }
+.sr-fin-sub  { font-size:.7rem; color:var(--color-muted); margin-top:.1rem; font-family:var(--font-mono); }
+
+/* 7. Attachment */
+.sr-attachment { display:flex; align-items:center; gap:.75rem; }
+.sr-pdf-link {
+    display:inline-flex; align-items:center; gap:.3rem;
+    padding:.3rem .75rem; border-radius:var(--r-sm);
+    background:#f0e8e8; color:#7a2020; font-size:.82rem;
+    font-weight:var(--fw-medium); text-decoration:none; transition:background-color .15s;
+}
+.sr-pdf-link:hover { background:#e5d0d0; color:#7a2020; }
+
+/* 8. Footer */
+.sr-footer { padding:1.1rem 2rem; border-top:1px solid var(--color-border); background:#f4f6fb; display:flex; gap:.5rem; }
+.btn-p {
+    padding:.42rem 1rem; background-color:#1b263b; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-p:hover { background-color:#263f5a; color:#fff; }
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+</style>
+}
+
+@{
+    Func<string, string> SS = s => s switch {
+        "Pending" => "sr-pending", "InProgress" => "sr-inprogress",
+        "Completed" => "sr-completed", _ => "sr-cancelled"
+    };
+    var statusStr   = Model.Status.ToString();
+    var statusLabel = statusStr == "InProgress" ? "In Progress" : statusStr;
+}
+
+<a asp-action="Index" class="sr-back">&#8592; Back to Service Requests</a>
+
+<div class="sr-card">
+    <div class="sr-hero">
+        <div class="sr-hero-top">
+            <div>
+                <p class="sr-hero-id">SR #@Model.Id &nbsp;&middot;&nbsp; @Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</p>
+                <p class="sr-hero-desc">@Model.Description</p>
+            </div>
+            <span class="sr-status @SS(statusStr)">@statusLabel</span>
+        </div>
+        <a asp-controller="Contracts" asp-action="Details" asp-route-id="@Model.ContractId" class="sr-hero-link">
+            &#8599; @(Model.Contract?.Name ?? $"Contract #{Model.ContractId}")
         </a>
     </div>
+
+    <div class="sr-body">
+        <div class="sr-fin">
+            <div class="sr-fin-row">
+                <div class="sr-fin-cell">
+                    <p class="sr-fin-lbl">Original Cost</p>
+                    <p class="sr-fin-val">@Model.CostOriginal.ToString("N2")</p>
+                    <p class="sr-fin-sub">@Model.OriginalCurrency</p>
+                </div>
+                <div class="sr-fin-cell">
+                    <p class="sr-fin-lbl">Exchange Rate</p>
+                    <p class="sr-fin-val">@Model.ExchangeRate.ToString("N4")</p>
+                    <p class="sr-fin-sub">1 @Model.OriginalCurrency = X ZAR</p>
+                </div>
+                <div class="sr-fin-cell">
+                    <p class="sr-fin-lbl">ZAR Cost</p>
+                    <p class="sr-fin-val accent">R @Model.CostZar.ToString("N2")</p>
+                    <p class="sr-fin-sub">rate at creation</p>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.OriginalFileName is not null)
+        {
+            <div>
+                <p class="sr-section-lbl">Attachment</p>
+                <div class="sr-attachment">
+                    <a asp-action="Download" asp-route-id="@Model.Id" class="sr-pdf-link">
+                        <i class="bi bi-filetype-pdf" aria-hidden="true"></i>@Model.OriginalFileName
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="sr-footer">
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-p">Edit</a>
+        }
+        <a asp-action="Index" class="btn-n">Back to List</a>
+    </div>
 </div>
-
-<hr />
-
-<dl class="row">
-    <dt class="col-sm-3">Contract</dt>
-    <dd class="col-sm-9">
-        <a asp-controller="Contracts" asp-action="Details" asp-route-id="@Model.ContractId">
-            @(Model.Contract?.Name ?? $"Contract #{Model.ContractId}")
-        </a>
-    </dd>
-
-    <dt class="col-sm-3">Description</dt>
-    <dd class="col-sm-9">@Model.Description</dd>
-
-    <dt class="col-sm-3">Status</dt>
-    <dd class="col-sm-9">
-        <span class="badge @(Model.Status.ToString() == "Pending" ? "bg-warning text-dark" :
-                                                       Model.Status.ToString() == "InProgress" ? "bg-info text-dark" :
-                                                       Model.Status.ToString() == "Completed" ? "bg-success" :
-                                                       "bg-secondary")">
-            @Model.Status
-        </span>
-    </dd>
-
-    <dt class="col-sm-3">Original Currency</dt>
-    <dd class="col-sm-9">@Model.OriginalCurrency</dd>
-
-    <dt class="col-sm-3">Original Cost</dt>
-    <dd class="col-sm-9">@Model.CostOriginal.ToString("N2") @Model.OriginalCurrency</dd>
-
-    <dt class="col-sm-3">Exchange Rate</dt>
-    <dd class="col-sm-9">
-        1 @Model.OriginalCurrency = @Model.ExchangeRate.ToString("N4") ZAR
-        <small class="text-muted ms-2">(rate at time of creation)</small>
-    </dd>
-
-    <dt class="col-sm-3">ZAR Cost</dt>
-    <dd class="col-sm-9"><strong>R @Model.CostZar.ToString("N2")</strong></dd>
-
-    <dt class="col-sm-3">Created</dt>
-    <dd class="col-sm-9">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</dd>
-    @if (Model.OriginalFileName is not null)
-    {
-        <dt>Attachment</dt>
-        <dd>
-            <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-dark">
-                <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>@Model.OriginalFileName
-            </a>
-        </dd>
-    }
-</dl>

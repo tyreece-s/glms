@@ -1,77 +1,305 @@
+@using GLMS.Web.Models.Enums
 @model List<GLMS.Web.Models.ServiceRequest>
 
 @{
     ViewData["Title"] = "Service Requests";
+    var total    = Model.Count;
+    var totalZar = Model.Sum(sr => sr.CostZar);
+    var byStatus = Model.GroupBy(sr => sr.Status.ToString()).ToDictionary(g => g.Key, g => g.Count());
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Service Requests</h2>
+@section Styles {
+<style>
+/* 1. Header */
+.sr-hd       { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+.sr-hd-left  { display:flex; align-items:center; gap:.7rem; }
+.sr-hd-title { font-size:1.45rem; font-weight:var(--fw-bold); letter-spacing:-.02em; margin:0; }
+.sr-hd-count {
+    padding:.18rem .6rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.68rem; font-weight:var(--fw-bold); letter-spacing:.04em;
+}
+.sr-btn-new {
+    padding:.32rem .85rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.66rem; font-weight:var(--fw-semi); letter-spacing:.06em;
+    text-transform:uppercase; text-decoration:none; transition:background-color .15s;
+}
+.sr-btn-new:hover { background:#415a77; color:#fff; }
+
+/* 2. Stat cards */
+.sr-stats { display:grid; grid-template-columns:repeat(2, 1fr); gap:.85rem; margin-bottom:1.25rem; }
+.sr-stat-card {
+    border:1px solid var(--color-border); border-radius:var(--r-md);
+    background:#fff; padding:1rem 1.2rem;
+    display:flex; align-items:center; gap:.85rem;
+}
+.sr-stat-icon {
+    width:40px; height:40px; border-radius:var(--r-sm);
+    background:#eef0f5; color:#415a77;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.05rem; flex-shrink:0;
+}
+.sr-stat-icon.zar { background:#e8f5ec; color:#166534; }
+.sr-stat-info { display:flex; flex-direction:column; gap:.05rem; }
+.sr-stat-lbl  { font-family:var(--font-mono); font-size:.58rem; font-weight:var(--fw-semi); text-transform:uppercase; letter-spacing:.1em; color:var(--color-muted); }
+.sr-stat-val  { font-family:var(--font-mono); font-size:1.1rem; font-weight:var(--fw-bold); color:var(--color-text); letter-spacing:-.02em; }
+
+/* 3. Filter strip */
+.sr-filter-strip { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:1.25rem; }
+.sr-filter-btn {
+    display:inline-flex; align-items:center; gap:.4rem;
+    padding:.24rem .72rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.68rem; font-weight:var(--fw-semi);
+    letter-spacing:.04em; text-transform:uppercase; cursor:pointer;
+    border:1.5px solid; background:#fff;
+    transition:background-color .14s, color .14s, border-color .14s;
+    line-height:1.5;
+}
+.sr-filter-count {
+    font-size:.6rem; background:rgba(0,0,0,.1);
+    border-radius:var(--r-pill); padding:.02rem .3rem; line-height:1.6;
+}
+.sr-filter-btn.sr-filter-active .sr-filter-count { background:rgba(255,255,255,.22); }
+
+.sr-fb-all           { border-color:#1b263b; color:#1b263b; }
+.sr-fb-all.sr-filter-active           { background:#1b263b; color:#fff; }
+.sr-fb-pending       { border-color:#d97706; color:#d97706; }
+.sr-fb-pending.sr-filter-active       { background:#d97706; color:#fff; border-color:#d97706; }
+.sr-fb-inprogress    { border-color:#2563eb; color:#2563eb; }
+.sr-fb-inprogress.sr-filter-active    { background:#2563eb; color:#fff; border-color:#2563eb; }
+.sr-fb-completed     { border-color:#16a34a; color:#16a34a; }
+.sr-fb-completed.sr-filter-active     { background:#16a34a; color:#fff; border-color:#16a34a; }
+.sr-fb-cancelled     { border-color:#9ca3af; color:#6b7280; }
+.sr-fb-cancelled.sr-filter-active     { background:#6b7280; color:#fff; border-color:#6b7280; }
+
+/* 4. Card grid */
+.sr-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:.85rem; }
+
+/* 5. Card */
+.sr-card {
+    border:1px solid var(--color-border);
+    border-radius:var(--r-md); background:#fff;
+    display:flex; flex-direction:column; overflow:hidden;
+    transition:box-shadow .18s, border-color .18s;
+}
+.sr-card:hover { box-shadow:0 2px 12px rgba(27,38,59,.09); border-color:#c4cde0; }
+
+/* 6. Card body */
+.sr-card-body { padding:1rem 1.1rem; flex:1; display:flex; flex-direction:column; gap:.5rem; }
+
+.sr-card-top { display:flex; align-items:center; justify-content:space-between; }
+
+.sr-id-group { display:flex; align-items:center; gap:.38rem; }
+.sr-id-icon  {
+    width:26px; height:26px; border-radius:var(--r-xs);
+    background:#eef0f5; color:#778da9;
+    display:inline-flex; align-items:center; justify-content:center; font-size:.8rem;
+}
+.sr-id { font-family:var(--font-mono); font-size:.7rem; font-weight:var(--fw-semi); color:var(--color-muted); margin:0; }
+
+/* Status badge */
+.sr-status {
+    display:inline-flex; align-items:center; padding:.15rem .52rem;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+}
+.sr-pending    { background:#fef3c7; color:#92400e; }
+.sr-inprogress { background:#dbeafe; color:#1e40af; }
+.sr-completed  { background:#dcfce7; color:#166534; }
+.sr-cancelled  { background:#f3f4f6; color:#6b7280; }
+
+/* Contract line */
+.sr-contract-line { display:flex; align-items:center; gap:.32rem; }
+.sr-contract-icon { font-size:.78rem; color:#778da9; }
+.sr-contract      { font-size:.88rem; font-weight:var(--fw-semi); color:var(--color-text); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Description */
+.sr-desc {
+    font-size:.8rem; color:var(--color-muted); margin:0; line-height:1.5;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+
+/* ZAR amount — visual anchor */
+.sr-zar     { margin-top:auto; padding-top:.6rem; }
+.sr-zar-lbl { font-family:var(--font-mono); font-size:.56rem; text-transform:uppercase; letter-spacing:.1em; color:var(--color-muted); margin-bottom:.1rem; }
+.sr-zar-val { font-family:var(--font-mono); font-size:1.2rem; font-weight:var(--fw-bold); color:#1b263b; letter-spacing:-.02em; }
+
+/* 7. Card footer */
+.sr-card-foot {
+    padding:.65rem 1.1rem; border-top:1px solid var(--color-border);
+    background:#fafbfc; display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+}
+.sr-foot-left { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; }
+.sr-date      { font-family:var(--font-mono); font-size:.64rem; color:var(--color-muted); }
+.sr-sep       { font-family:var(--font-mono); font-size:.64rem; color:var(--color-border); }
+.sr-orig      { font-family:var(--font-mono); font-size:.64rem; color:var(--color-muted); }
+
+/* Action pills */
+.sr-acts { display:flex; gap:.28rem; flex-shrink:0; }
+.sr-act  {
+    padding:.14rem .5rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.6rem;
+    font-weight:var(--fw-semi); letter-spacing:.06em; text-transform:uppercase;
+    text-decoration:none; white-space:nowrap;
+    background-color:#e9ecef; color:#495057;
+    transition:background-color .15s, color .15s;
+}
+.sr-act-view:hover { background-color:#166534; color:#fff; }
+.sr-act-edit:hover { background-color:#92400e; color:#fff; }
+.sr-act-del:hover  { background-color:#b00020; color:#fff; }
+
+/* 8. Empty states */
+.sr-empty       { padding:4rem 2rem; text-align:center; border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; }
+.sr-empty-title { font-size:.95rem; font-weight:var(--fw-semi); color:var(--color-text); margin:0 0 .25rem; }
+.sr-empty-sub   { font-size:.82rem; color:var(--color-muted); margin:0; }
+.sr-no-filter   { display:none; padding:3rem 2rem; text-align:center; }
+.sr-no-filter p { font-size:.85rem; color:var(--color-muted); margin:0; }
+</style>
+}
+
+@{
+    Func<string, string> SS = s => s switch {
+        "Pending"    => "sr-pending",
+        "InProgress" => "sr-inprogress",
+        "Completed"  => "sr-completed",
+        _ => "sr-cancelled"
+    };
+}
+
+<div class="sr-hd">
+    <div class="sr-hd-left">
+        <h1 class="sr-hd-title">Service Requests</h1>
+        <span class="sr-hd-count">@total</span>
+    </div>
     @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
     {
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Service Request
-        </a>
+        <a asp-action="Create" class="sr-btn-new">+ New SR</a>
     }
 </div>
 
+@if (Model.Any())
+{
+    <div class="sr-stats">
+        <div class="sr-stat-card">
+            <div class="sr-stat-icon">
+                <i class="bi bi-receipt" aria-hidden="true"></i>
+            </div>
+            <div class="sr-stat-info">
+                <span class="sr-stat-lbl">Total Requests</span>
+                <span class="sr-stat-val">@total</span>
+            </div>
+        </div>
+        <div class="sr-stat-card">
+            <div class="sr-stat-icon zar">
+                <i class="bi bi-currency-exchange" aria-hidden="true"></i>
+            </div>
+            <div class="sr-stat-info">
+                <span class="sr-stat-lbl">Total ZAR Value</span>
+                <span class="sr-stat-val">R @totalZar.ToString("N2")</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="sr-filter-strip">
+        <button type="button" class="sr-filter-btn sr-fb-all sr-filter-active" data-filter="all">
+            All <span class="sr-filter-count">@total</span>
+        </button>
+        @foreach (var s in new[] { "Pending", "InProgress", "Completed", "Cancelled" })
+        {
+            var displayName = s == "InProgress" ? "In Progress" : s;
+            var cnt = byStatus.TryGetValue(s, out var c) ? c : 0;
+            if (cnt > 0)
+            {
+                <button type="button" class="sr-filter-btn sr-fb-@s.ToLower()" data-filter="@s.ToLower()">
+                    @displayName <span class="sr-filter-count">@cnt</span>
+                </button>
+            }
+        }
+    </div>
+}
+
 @if (!Model.Any())
 {
-    <p class="text-muted">No service requests yet.</p>
+    <div class="sr-empty">
+        <p class="sr-empty-title">No service requests yet</p>
+        <p class="sr-empty-sub">Service requests will appear here once created.</p>
+    </div>
 }
 else
 {
-    <table class="table table-bordered table-hover">
-        <thead class="table-dark">
-            <tr>
-                <th><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Contract</th>
-                <th><i class="bi bi-card-text me-1" aria-hidden="true"></i>Description</th>
-                <th><i class="bi bi-currency-exchange me-1" aria-hidden="true"></i>Currency</th>
-                <th><i class="bi bi-cash-stack me-1" aria-hidden="true"></i>Original Cost</th>
-                <th><i class="bi bi-cash me-1" aria-hidden="true"></i>ZAR Cost</th>
-                <th><i class="bi bi-activity me-1" aria-hidden="true"></i>Rate</th>
-                <th><i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>Status</th>
-                <th><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Created</th>
-                <th><i class="bi bi-sliders me-1" aria-hidden="true"></i>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var sr in Model)
-            {
-                <tr>
-                    <td>@(sr.Contract?.Name ?? $"Contract #{sr.ContractId}")</td>
-                    <td>@sr.Description</td>
-                    <td>@sr.OriginalCurrency</td>
-                    <td>@sr.CostOriginal.ToString("N2")</td>
-                    <td>R @sr.CostZar.ToString("N2")</td>
-                    <td>@sr.ExchangeRate.ToString("N4")</td>
-                    <td>
-                        <span class="badge @(sr.Status.ToString() == "Pending"    ? "bg-warning text-dark" :
-                                                                                                       sr.Status.ToString() == "InProgress" ? "bg-info text-dark" :
-                                                                                                       sr.Status.ToString() == "Completed" ? "bg-success" :
-                                                                                                       "bg-secondary")">
-                            @sr.Status
-                        </span>
-                    </td>
-                    <td>@sr.CreatedAt.ToString("dd MMM yyyy")</td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-primary"
-                           title="Details" aria-label="View service request details">
-                            <i class="bi bi-eye" aria-hidden="true"></i>
-                        </a>
+    <div class="sr-grid" id="srGrid">
+        @foreach (var sr in Model)
+        {
+            var statusStr = sr.Status.ToString();
+            <div class="sr-card" data-status="@statusStr.ToLower()">
+                <div class="sr-card-body">
+                    <div class="sr-card-top">
+                        <div class="sr-id-group">
+                            <span class="sr-id-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                            <p class="sr-id">SR #@sr.Id</p>
+                        </div>
+                        <span class="sr-status @SS(statusStr)">@(statusStr == "InProgress" ? "In Progress" : statusStr)</span>
+                    </div>
+
+                    <div class="sr-contract-line">
+                        <i class="bi bi-building sr-contract-icon" aria-hidden="true"></i>
+                        <p class="sr-contract">@(sr.Contract?.Name ?? $"Contract #{sr.ContractId}")</p>
+                    </div>
+
+                    <p class="sr-desc">@sr.Description</p>
+
+                    <div class="sr-zar">
+                        <p class="sr-zar-lbl">ZAR Value</p>
+                        <p class="sr-zar-val">R @sr.CostZar.ToString("N2")</p>
+                    </div>
+                </div>
+
+                <div class="sr-card-foot">
+                    <div class="sr-foot-left">
+                        <span class="sr-date">@sr.CreatedAt.ToString("dd MMM yyyy")</span>
+                        <span class="sr-sep">·</span>
+                        <span class="sr-orig">@sr.CostOriginal.ToString("N2") @sr.OriginalCurrency</span>
+                    </div>
+                    <div class="sr-acts">
+                        <a asp-action="Details" asp-route-id="@sr.Id" class="sr-act sr-act-view">View</a>
                         @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Sales"))
                         {
-                            <a asp-action="Edit" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-secondary"
-                               title="Edit" aria-label="Edit service request">
-                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                            </a>
-                            <a asp-action="Delete" asp-route-id="@sr.Id" class="btn btn-sm btn-outline-danger"
-                               title="Delete" aria-label="Delete service request">
-                                <i class="bi bi-trash3" aria-hidden="true"></i>
-                            </a>
+                            <a asp-action="Edit"   asp-route-id="@sr.Id" class="sr-act sr-act-edit">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@sr.Id" class="sr-act sr-act-del">Delete</a>
                         }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="sr-no-filter" id="srNoFilter">
+        <p>No service requests with this status.</p>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    var filterBtns = document.querySelectorAll('.sr-filter-btn');
+    var cards      = document.querySelectorAll('#srGrid .sr-card');
+    var noFilter   = document.getElementById('srNoFilter');
+
+    filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            filterBtns.forEach(function (b) { b.classList.remove('sr-filter-active'); });
+            btn.classList.add('sr-filter-active');
+
+            var filter  = btn.dataset.filter;
+            var visible = 0;
+            cards.forEach(function (card) {
+                var show = filter === 'all' || card.dataset.status === filter;
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            if (noFilter) noFilter.style.display = visible === 0 ? 'block' : 'none';
+        });
+    });
+})();
+</script>
 }

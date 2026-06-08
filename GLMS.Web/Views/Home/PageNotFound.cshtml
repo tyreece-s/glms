@@ -1,23 +1,184 @@
 @{
-    ViewData["Title"] = "Page Not Found";
+    var code         = Context.Response.StatusCode;
+    var isRestricted = code == 403;
+    var codeStr      = isRestricted ? "403" : "404";
+    var chipLabel    = isRestricted ? "403 · Forbidden" : "404 · Not Found";
+    var headline     = isRestricted ? "Access Restricted" : "Page Not Found";
+    var body         = isRestricted
+        ? "You don't have permission to access this resource. If you believe this is a mistake, contact your GLMS administrator."
+        : "The page you're looking for doesn't exist or has been moved. Double-check the URL or head back to the dashboard.";
+    var iconClass    = isRestricted ? "bi-lock" : "bi-compass";
+
+    ViewData["Title"] = headline;
 }
 
-<div class="container col-xxl-6 px-4 py-5 text-center">
-    <div class="py-5">
-        <i class="bi bi-slash-circle display-1 text-danger" aria-hidden="true"></i>
+@section Styles {
+<style>
+/* Outer centering shell */
+.err-wrap {
+    min-height: 72vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 1rem;
+    position: relative;
+    overflow: hidden;
+}
 
-        <h1 class="display-5 fw-bold mt-4">Page Not Found</h1>
+/* Ghost code — massive watermark behind content */
+.err-ghost {
+    font-family: var(--font-mono);
+    font-size: clamp(8rem, 28vw, 18rem);
+    font-weight: var(--fw-bold);
+    color: rgba(27, 38, 59, .045);
+    line-height: 1;
+    letter-spacing: -.06em;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    user-select: none;
+    white-space: nowrap;
+}
 
-        <p class="lead mt-3">
-            The page you are looking for does not exist or you do not have permission to view it.
-        </p>
+/* Foreground column */
+.err-inner {
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+}
 
-        <p class="text-muted">
-            If you believe this is an error, contact your administrator.
-        </p>
+/* Geometric mark box */
+.err-mark {
+    width: 56px;
+    height: 56px;
+    border: 1.5px solid var(--prussian-blue);
+    border-radius: var(--r-sm);
+    display: grid;
+    place-items: center;
+    margin: 0 auto 1.85rem;
+    color: var(--prussian-blue);
+    font-size: 1.35rem;
+    position: relative;
+}
 
-        <a asp-controller="Home" asp-action="Index" class="btn btn-primary mt-4">
-            <i class="bi bi-house me-1" aria-hidden="true"></i>Go to Home
+/* Corner accent — top-right */
+.err-mark::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 7px;
+    height: 7px;
+    border-top: 1.5px solid var(--prussian-blue);
+    border-right: 1.5px solid var(--prussian-blue);
+    border-radius: 0 var(--r-xs) 0 0;
+}
+
+/* Status chip */
+.err-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .42rem;
+    font-family: var(--font-mono);
+    font-size: .67rem;
+    font-weight: var(--fw-semi);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--slate-grey);
+    background: var(--platinum);
+    border: 1px solid var(--alabaster-grey);
+    border-radius: var(--r-pill);
+    padding: .22rem .8rem;
+    margin-bottom: 1.35rem;
+}
+
+.err-chip-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+/* Headline */
+.err-title {
+    font-size: clamp(1.65rem, 5vw, 2.15rem);
+    font-weight: var(--fw-bold);
+    letter-spacing: -.03em;
+    color: var(--ink-black);
+    margin-bottom: .8rem;
+    line-height: 1.2;
+}
+
+/* Body */
+.err-body {
+    font-size: .9375rem;
+    color: var(--iron-grey);
+    line-height: 1.7;
+    margin-bottom: 2.25rem;
+    max-width: 38ch;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Thin rule */
+.err-rule {
+    border: none;
+    border-top: 1px solid var(--platinum);
+    margin: 0 auto 2.25rem;
+    max-width: 120px;
+}
+
+/* CTA */
+.err-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .52rem 1.4rem;
+    background: var(--prussian-blue);
+    color: #fff;
+    border-radius: var(--r-sm);
+    font-family: var(--font-sans);
+    font-size: .82rem;
+    font-weight: var(--fw-semi);
+    letter-spacing: .03em;
+    text-decoration: none;
+    transition: background-color .15s;
+}
+
+.err-cta:hover {
+    background: var(--dusk-blue);
+    color: #fff;
+}
+</style>
+}
+
+<div class="err-wrap">
+    <span class="err-ghost" aria-hidden="true">@codeStr</span>
+
+    <div class="err-inner">
+        <div class="err-mark" aria-hidden="true">
+            <i class="bi @iconClass"></i>
+        </div>
+
+        <div class="err-chip">
+            <span class="err-chip-dot"></span>
+            @chipLabel
+        </div>
+
+        <h1 class="err-title">@headline</h1>
+
+        <p class="err-body">@body</p>
+
+        <hr class="err-rule">
+
+        <a asp-controller="Home" asp-action="Index" class="err-cta">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Back to Dashboard
         </a>
     </div>
 </div>

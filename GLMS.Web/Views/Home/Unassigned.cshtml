@@ -4,166 +4,221 @@
 
 @section Styles {
 <style>
-.pending-wrap {
-    min-height: 68vh;
+/* Outer centering shell */
+.hold-wrap {
+    min-height: 72vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 3rem 1rem;
+    padding: 4rem 1rem;
+    position: relative;
+    overflow: hidden;
 }
 
-.pending-inner {
-    max-width: 480px;
+/* Ghost text watermark */
+.hold-ghost {
+    font-family: var(--font-mono);
+    font-size: clamp(5rem, 20vw, 14rem);
+    font-weight: var(--fw-bold);
+    color: rgba(27, 38, 59, .038);
+    line-height: 1;
+    letter-spacing: -.05em;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    user-select: none;
+    white-space: nowrap;
+}
+
+/* Foreground column */
+.hold-inner {
+    max-width: 460px;
     width: 100%;
     text-align: center;
+    position: relative;
+    z-index: 1;
 }
 
-/* Geometric pending mark */
-.pending-mark {
+/* Geometric mark — three-bar queue motif */
+.hold-mark {
     width: 56px;
     height: 56px;
-    border: 2px solid var(--prussian-blue);
+    border: 1.5px solid var(--prussian-blue);
     border-radius: var(--r-sm);
     display: grid;
     place-items: center;
-    margin: 0 auto 1.75rem;
+    margin: 0 auto 1.85rem;
     position: relative;
 }
 
-.pending-mark::before,
-.pending-mark::after {
+/* Corner accent — bottom-left */
+.hold-mark::before {
     content: '';
     position: absolute;
-    background: var(--prussian-blue);
+    bottom: -5px;
+    left: -5px;
+    width: 7px;
+    height: 7px;
+    border-bottom: 1.5px solid var(--prussian-blue);
+    border-left: 1.5px solid var(--prussian-blue);
+    border-radius: 0 0 0 var(--r-xs);
+}
+
+/* Stacked bars inside the mark */
+.hold-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+    padding: 0 10px;
+    width: 100%;
+}
+
+.hold-bar {
+    height: 2px;
     border-radius: var(--r-xs);
+    background: var(--prussian-blue);
 }
 
-/* Three stacked bars — "queued" motif */
-.pending-mark::before {
-    width: 18px;
-    height: 2px;
-    top: 17px;
-    box-shadow: 0 6px 0 var(--prussian-blue);
-}
+.hold-bar:nth-child(1) { width: 100%; }
+.hold-bar:nth-child(2) { width: 100%; }
+.hold-bar:nth-child(3) { width: 60%; }
 
-.pending-mark::after {
-    width: 12px;
-    height: 2px;
-    top: 29px;
-}
-
-.pending-eyebrow {
-    margin-bottom: 1rem;
-}
-
-.pending-status-chip {
+/* Status chip with animated pulse dot */
+.hold-chip {
     display: inline-flex;
     align-items: center;
     gap: .45rem;
     font-family: var(--font-mono);
-    font-size: .7rem;
-    font-weight: 500;
-    letter-spacing: .08em;
+    font-size: .67rem;
+    font-weight: var(--fw-semi);
+    letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--slate-grey);
     background: var(--platinum);
     border: 1px solid var(--alabaster-grey);
     border-radius: var(--r-pill);
-    padding: .25rem .75rem;
+    padding: .22rem .8rem;
+    margin-bottom: 1.35rem;
 }
 
-.pending-status-chip::before {
-    content: '';
+.hold-chip-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: var(--slate-grey);
-    animation: pending-pulse 2s ease-in-out infinite;
+    flex-shrink: 0;
+    animation: hold-pulse 2.2s ease-in-out infinite;
 }
 
-@@keyframes pending-pulse {
-    0%, 100% { opacity: 1; }
-    50%       { opacity: .3; }
+@@keyframes hold-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: .3; transform: scale(.75); }
 }
 
-.pending-heading {
-    font-size: clamp(1.75rem, 4vw, 2.25rem);
-    font-weight: 700;
-    letter-spacing: -.025em;
+/* Headline */
+.hold-title {
+    font-size: clamp(1.65rem, 5vw, 2.15rem);
+    font-weight: var(--fw-bold);
+    letter-spacing: -.03em;
     color: var(--ink-black);
-    margin-bottom: .75rem;
+    margin-bottom: .8rem;
+    line-height: 1.2;
 }
 
-.pending-body {
+/* Body */
+.hold-body {
     font-size: .9375rem;
     color: var(--iron-grey);
-    line-height: 1.65;
-    margin-bottom: .6rem;
+    line-height: 1.7;
+    margin-bottom: .5rem;
+    max-width: 38ch;
+    margin-left: auto;
+    margin-right: auto;
 }
 
-.pending-note {
-    font-size: .85rem;
+.hold-note {
+    font-size: .845rem;
     color: var(--slate-grey);
-    line-height: 1.6;
-    margin-bottom: 2rem;
+    line-height: 1.65;
+    margin-bottom: 2.25rem;
+    max-width: 40ch;
+    margin-left: auto;
+    margin-right: auto;
 }
 
-.pending-divider {
+/* Thin rule */
+.hold-rule {
     border: none;
     border-top: 1px solid var(--platinum);
-    margin: 0 auto 2rem;
-    max-width: 200px;
+    margin: 0 auto 2.25rem;
+    max-width: 120px;
 }
 
-.pending-logout-btn {
+/* Sign-out button */
+.hold-signout {
     font-family: var(--font-sans);
     font-size: .8rem;
-    font-weight: 600;
-    letter-spacing: .06em;
+    font-weight: var(--fw-semi);
+    letter-spacing: .05em;
     text-transform: uppercase;
     color: var(--slate-grey);
     background: none;
     border: 1px solid var(--alabaster-grey);
     border-radius: var(--r-sm);
-    padding: .5rem 1.25rem;
+    padding: .5rem 1.35rem;
     cursor: pointer;
-    transition: border-color .12s, color .12s;
+    transition: border-color .14s, color .14s;
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
 }
 
-.pending-logout-btn:hover {
+.hold-signout:hover {
     border-color: var(--pale-slate);
     color: var(--iron-grey);
 }
 </style>
 }
 
-<div class="pending-wrap">
-    <div class="pending-inner">
+<div class="hold-wrap">
+    <span class="hold-ghost" aria-hidden="true">HOLD</span>
 
-        <div class="pending-mark" aria-hidden="true"></div>
-
-        <div class="pending-eyebrow">
-            <span class="pending-status-chip">Unassigned</span>
+    <div class="hold-inner">
+        <div class="hold-mark" aria-hidden="true">
+            <div class="hold-bars">
+                <div class="hold-bar"></div>
+                <div class="hold-bar"></div>
+                <div class="hold-bar"></div>
+            </div>
         </div>
 
-        <h1 class="pending-heading">Awaiting Access</h1>
+        <div class="hold-chip">
+            <span class="hold-chip-dot"></span>
+            Unassigned
+        </div>
 
-        <p class="pending-body">
-            Your account has been created and verified. An administrator must assign your role
-            before you can access any part of the GLMS platform.
+        <h1 class="hold-title">Awaiting Access</h1>
+
+        <p class="hold-body">
+            Your account has been created and verified.
         </p>
 
-        <p class="pending-note">
+        <p class="hold-note">
+            An administrator must assign your role before you can access the GLMS platform.
             Contact your TechMove system administrator to have your access configured.
-            Return here once your role has been authorised.
         </p>
 
-        <hr class="pending-divider">
+        <hr class="hold-rule">
 
         <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline-block">
             @Html.AntiForgeryToken()
-            <button type="submit" class="pending-logout-btn">Sign Out</button>
+            <button type="submit" class="hold-signout">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                Sign Out
+            </button>
         </form>
-
     </div>
 </div>

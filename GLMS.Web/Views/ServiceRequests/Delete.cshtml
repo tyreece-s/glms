@@ -1,47 +1,133 @@
-@* Delete.cshtml — confirmation page before permanent deletion of a service request
-   -> Shows full financial record so user can verify before deleting
-   -> Deletion is permanent — no soft delete implemented *@
-
 @model GLMS.Web.Models.ServiceRequest
 
 @{
     ViewData["Title"] = "Delete Service Request";
 }
 
-<h2>Delete Service Request</h2>
-<hr />
+@section Styles {
+<style>
+/* 1. Back link */
+.sr-del-back       { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.sr-del-back:hover { color:#1b263b; }
+
+/* 2. Card */
+.sr-del-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:500px; }
+
+/* 3. Header */
+.sr-del-top  { padding:1.5rem 1.75rem 1.25rem; border-bottom:1px solid var(--color-border); display:flex; align-items:flex-start; gap:1rem; }
+.sr-del-mark {
+    width:38px; height:38px; flex-shrink:0; border-radius:var(--r-sm);
+    background:rgba(176,0,32,.09);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:1.1rem; font-weight:var(--fw-bold); color:#b00020;
+}
+.sr-del-title { font-size:1.05rem; font-weight:var(--fw-bold); color:var(--color-text); margin:0 0 .2rem; letter-spacing:-.015em; }
+.sr-del-sub   { font-size:.82rem; color:var(--color-muted); margin:0; }
+
+/* 4. Warning */
+.sr-del-warning {
+    margin:1.25rem 1.75rem 0; padding:.7rem .9rem;
+    background:rgba(176,0,32,.05); border-left:2px solid #b00020;
+    border-radius:0 var(--r-sm) var(--r-sm) 0;
+    font-size:.82rem; color:#b00020; line-height:1.55;
+}
+
+/* 5. Summary table */
+.sr-del-summary { margin:1.25rem 1.75rem; border:1px solid var(--color-border); border-radius:var(--r-sm); overflow:hidden; }
+.sr-del-row     { display:flex; align-items:center; justify-content:space-between; padding:.58rem .9rem; border-bottom:1px solid var(--color-border); font-size:.85rem; }
+.sr-del-row:last-child      { border-bottom:none; }
+.sr-del-row:nth-child(even) { background:#fafbfc; }
+.sr-del-key      { font-family:var(--font-mono); font-size:.63rem; font-weight:var(--fw-semi); text-transform:uppercase; letter-spacing:.08em; color:var(--color-muted); }
+.sr-del-val      { font-weight:var(--fw-medium); color:var(--color-text); }
+.sr-del-val.mono { font-family:var(--font-mono); font-size:.8rem; font-weight:400; }
+
+/* 6. Status badge */
+.sr-status {
+    display:inline-flex; align-items:center; padding:.15rem .52rem;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.05em; text-transform:uppercase;
+}
+.sr-pending    { background:#fef3c7; color:#92400e; }
+.sr-inprogress { background:#dbeafe; color:#1e40af; }
+.sr-completed  { background:#dcfce7; color:#166534; }
+.sr-cancelled  { background:#f3f4f6; color:#6b7280; }
+
+/* 7. Footer */
+.sr-del-footer { padding:1.1rem 1.75rem; border-top:1px solid var(--color-border); display:flex; gap:.5rem; align-items:center; }
+.btn-d {
+    padding:.42rem 1rem; background-color:#b00020; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium);
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-d:hover { background-color:#d40025; color:#fff; }
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+</style>
+}
+
+@{
+    Func<string, string> SS = s => s switch {
+        "Pending" => "sr-pending", "InProgress" => "sr-inprogress",
+        "Completed" => "sr-completed", _ => "sr-cancelled"
+    };
+    var statusStr   = Model.Status.ToString();
+    var statusLabel = statusStr == "InProgress" ? "In Progress" : statusStr;
+}
+
+<a asp-action="Index" class="sr-del-back">&#8592; Back to Service Requests</a>
 
 <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-<div class="alert border border-danger-subtle bg-transparent text-danger">
-    Are you sure you want to permanently delete this service request? This action cannot be undone.
+<div class="sr-del-card">
+    <div class="sr-del-top">
+        <div class="sr-del-mark">!</div>
+        <div>
+            <p class="sr-del-title">Delete Service Request</p>
+            <p class="sr-del-sub">This action is permanent and cannot be undone.</p>
+        </div>
+    </div>
+
+    <div class="sr-del-warning">
+        SR #@Model.Id and any attached documents will be permanently removed.
+    </div>
+
+    <div class="sr-del-summary">
+        <div class="sr-del-row">
+            <span class="sr-del-key">Contract</span>
+            <span class="sr-del-val">@(Model.Contract?.Name ?? $"Contract #{Model.ContractId}")</span>
+        </div>
+        <div class="sr-del-row">
+            <span class="sr-del-key">Description</span>
+            <span class="sr-del-val" style="max-width:22ch;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@Model.Description</span>
+        </div>
+        <div class="sr-del-row">
+            <span class="sr-del-key">Status</span>
+            <span class="sr-del-val"><span class="sr-status @SS(statusStr)">@statusLabel</span></span>
+        </div>
+        <div class="sr-del-row">
+            <span class="sr-del-key">Original Cost</span>
+            <span class="sr-del-val mono">@Model.CostOriginal.ToString("N2") @Model.OriginalCurrency</span>
+        </div>
+        <div class="sr-del-row">
+            <span class="sr-del-key">ZAR Cost</span>
+            <span class="sr-del-val mono">R @Model.CostZar.ToString("N2")</span>
+        </div>
+        <div class="sr-del-row">
+            <span class="sr-del-key">Created</span>
+            <span class="sr-del-val mono">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</span>
+        </div>
+    </div>
+
+    <div class="sr-del-footer">
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn-d">Yes, Delete SR</button>
+        </form>
+        <a asp-action="Index" class="btn-n">Cancel</a>
+    </div>
 </div>
-
-<dl class="row">
-    <dt class="col-sm-3">Contract</dt>
-    <dd class="col-sm-9">@(Model.Contract?.Name ?? $"Contract #{Model.ContractId}")</dd>
-
-    <dt class="col-sm-3">Description</dt>
-    <dd class="col-sm-9">@Model.Description</dd>
-
-    <dt class="col-sm-3">Original Cost</dt>
-    <dd class="col-sm-9">@Model.CostOriginal.ToString("N2") @Model.OriginalCurrency</dd>
-
-    <dt class="col-sm-3">ZAR Cost</dt>
-    <dd class="col-sm-9">R @Model.CostZar.ToString("N2")</dd>
-
-    <dt class="col-sm-3">Status</dt>
-    <dd class="col-sm-9">@Model.Status</dd>
-
-    <dt class="col-sm-3">Created</dt>
-    <dd class="col-sm-9">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</dd>
-</dl>
-
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-    <button type="submit" class="btn btn-danger">
-        <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Yes, Delete
-    </button>
-    <a asp-action="Index" class="btn btn-secondary ms-2">
-        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel
-    </a>
-</form>

@@ -4,74 +4,154 @@
     ViewData["Title"] = "Edit Service Request";
 }
 
-<h2>Edit Service Request</h2>
-<hr />
+@section Styles {
+<style>
+/* 1. Back link */
+.sf-back       { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.sf-back:hover { color:#1b263b; }
 
-<div class="row">
-    <div class="col-md-7">
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+/* 2. Card */
+.sf-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:560px; }
+
+/* 3. Hero */
+.sf-hero       { background:#1b263b; padding:1.35rem 1.75rem; display:flex; align-items:center; gap:.9rem; }
+.sf-hero-icon  {
+    width:42px; height:42px; border-radius:var(--r-sm);
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18);
+    color:#fff; display:inline-flex; align-items:center; justify-content:center;
+    font-size:1.2rem; flex-shrink:0;
+}
+.sf-hero-title { font-size:1.05rem; font-weight:var(--fw-bold); color:#fff; margin:0 0 .15rem; }
+.sf-hero-sub   { font-size:.72rem; color:rgba(255,255,255,.45); margin:0; font-family:var(--font-mono); }
+
+/* 4. Audit panel */
+.sf-audit       { margin:1.25rem 1.75rem 0; border:1px solid var(--color-border); border-radius:var(--r-sm); overflow:hidden; }
+.sf-audit-title {
+    padding:.5rem .9rem; background:#f4f6fb; border-bottom:1px solid var(--color-border);
+    font-family:var(--font-mono); font-size:.6rem; font-weight:var(--fw-semi);
+    text-transform:uppercase; letter-spacing:.1em; color:var(--color-muted);
+}
+.sf-audit-grid { display:grid; grid-template-columns:1fr 1fr; }
+.sf-audit-cell { padding:.62rem .9rem; border-bottom:1px solid var(--color-border); }
+.sf-audit-cell:nth-child(odd)       { border-right:1px solid var(--color-border); }
+.sf-audit-cell:nth-last-child(-n+2) { border-bottom:none; }
+.sf-audit-lbl  { font-family:var(--font-mono); font-size:.58rem; text-transform:uppercase; letter-spacing:.09em; color:var(--color-muted); margin-bottom:.18rem; }
+.sf-audit-val  { font-family:var(--font-mono); font-size:.82rem; font-weight:var(--fw-semi); color:var(--color-text); }
+.sf-audit-val.zar { font-size:.9rem; font-weight:var(--fw-bold); color:#1b263b; }
+
+/* 5. Body */
+.sf-body { padding:1.25rem 1.75rem 1.5rem; }
+.sf-lbl  {
+    display:block; font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); margin-bottom:.38rem;
+}
+.sf-pdf-current {
+    display:inline-flex; align-items:center; gap:.3rem;
+    padding:.3rem .75rem; border-radius:var(--r-sm);
+    background:#f0e8e8; color:#7a2020; font-size:.82rem;
+    font-weight:var(--fw-medium); text-decoration:none; transition:background-color .15s;
+}
+.sf-pdf-current:hover { background:#e5d0d0; color:#7a2020; }
+.sf-pdf-note { font-family:var(--font-mono); font-size:.68rem; color:var(--color-muted); margin-top:.35rem; }
+.sf-hint     { font-family:var(--font-mono); font-size:.68rem; color:var(--color-muted); margin-top:.3rem; }
+
+/* 6. Footer */
+.sf-footer { padding:1rem 1.75rem; border-top:1px solid var(--color-border); background:#f4f6fb; display:flex; gap:.5rem; }
+.btn-p {
+    padding:.42rem 1rem; background-color:#1b263b; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-p:hover { background-color:#263f5a; color:#fff; }
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+</style>
+}
+
+<a asp-action="Index" class="sf-back">&#8592; Back to Service Requests</a>
+
+<div class="sf-card">
+    <div class="sf-hero">
+        <div class="sf-hero-icon">
+            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+        </div>
+        <div>
+            <p class="sf-hero-title">Edit Service Request</p>
+            <p class="sf-hero-sub">SR #@Model.Id &nbsp;&middot;&nbsp; @Model.ContractName</p>
+        </div>
+    </div>
+
+    <div class="sf-audit">
+        <p class="sf-audit-title">Financial Record — read only</p>
+        <div class="sf-audit-grid">
+            <div class="sf-audit-cell">
+                <p class="sf-audit-lbl">Original Cost</p>
+                <p class="sf-audit-val">@Model.CostOriginal.ToString("N2") @Model.OriginalCurrency</p>
+            </div>
+            <div class="sf-audit-cell">
+                <p class="sf-audit-lbl">Exchange Rate</p>
+                <p class="sf-audit-val">@Model.ExchangeRate.ToString("N4")</p>
+            </div>
+            <div class="sf-audit-cell">
+                <p class="sf-audit-lbl">ZAR Cost</p>
+                <p class="sf-audit-val zar">R @Model.CostZar.ToString("N2")</p>
+            </div>
+            <div class="sf-audit-cell">
+                <p class="sf-audit-lbl">Currency</p>
+                <p class="sf-audit-val">@Model.OriginalCurrency</p>
+            </div>
+        </div>
+    </div>
+
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ContractId" />
+
+        <div class="sf-body">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-            <input type="hidden" asp-for="Id" />
-            <input type="hidden" asp-for="ContractId" />
-
-            <dl class="row mb-3">
-                <dt class="col-sm-4">Contract</dt>
-                <dd class="col-sm-8">@Model.ContractName</dd>
-
-                <dt class="col-sm-4">Original Cost</dt>
-                <dd class="col-sm-8">@Model.CostOriginal.ToString("N2") @Model.OriginalCurrency</dd>
-
-                <dt class="col-sm-4">Exchange Rate</dt>
-                <dd class="col-sm-8">1 @Model.OriginalCurrency = @Model.ExchangeRate.ToString("N4") ZAR</dd>
-
-                <dt class="col-sm-4">ZAR Cost</dt>
-                <dd class="col-sm-8"><strong>R @Model.CostZar.ToString("N2")</strong></dd>
-            </dl>
-
-            <hr />
-
             <div class="mb-3">
-                <label asp-for="Description" class="form-label">Description</label>
-                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <label asp-for="Description" class="sf-lbl">Description</label>
+                <textarea asp-for="Description" class="form-control form-control-sm" rows="3"></textarea>
                 <span asp-validation-for="Description" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="Status" class="form-label">Status</label>
-                <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select"></select>
+                <label asp-for="Status" class="sf-lbl">Status</label>
+                <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select form-select-sm"></select>
                 <span asp-validation-for="Status" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Supporting Document (PDF)</label>
-
+                <label class="sf-lbl">Supporting Document (PDF)</label>
                 @if (!string.IsNullOrEmpty(Model.OriginalFileName))
                 {
-                    <div class="form-control-plaintext">
-                        <a asp-controller="ServiceRequests" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">
-                            <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>@Model.OriginalFileName
+                    <div>
+                        <a asp-controller="ServiceRequests" asp-action="Download" asp-route-id="@Model.Id" class="sf-pdf-current">
+                            <i class="bi bi-filetype-pdf" aria-hidden="true"></i>@Model.OriginalFileName
                         </a>
-                    </div>
-                    <div class="form-text text-muted">
-                        Documents cannot be replaced once uploaded.
+                        <p class="sf-pdf-note">Documents cannot be replaced once uploaded.</p>
                     </div>
                 }
                 else
                 {
-                    <input asp-for="AttachedFile" class="form-control" type="file" accept=".pdf" />
-                    <div class="form-text">No document attached. Upload a PDF to attach one.</div>
+                    <input asp-for="AttachedFile" class="form-control form-control-sm" type="file" accept=".pdf" />
+                    <p class="sf-hint">No document attached. Upload a PDF to attach one.</p>
                 }
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save
-            </button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">
-                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel
-            </a>
-        </form>
-    </div>
+        <div class="sf-footer">
+            <button type="submit" class="btn-p">Save Changes</button>
+            <a asp-action="Index" class="btn-n">Cancel</a>
+        </div>
+    </form>
 </div>
 
 @section Scripts {
