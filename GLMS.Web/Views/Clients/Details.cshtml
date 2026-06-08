@@ -4,72 +4,167 @@
     ViewData["Title"] = "Client Details";
 }
 
-<h2>Client Details</h2>
-<hr />
+@section Styles {
+<style>
+/* Clients — Details */
+.cd-back { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.cd-back:hover { color:#1b263b; }
 
-<dl class="row">
-    <dt class="col-sm-3">Name</dt>
-    <dd class="col-sm-9">@Model.Name</dd>
+.cd-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:680px; }
 
-    <dt class="col-sm-3">Region</dt>
-    <dd class="col-sm-9">@Model.Region</dd>
-
-    <dt class="col-sm-3">Email</dt>
-    <dd class="col-sm-9">@Model.Email</dd>
-
-    <dt class="col-sm-3">Phone</dt>
-    <dd class="col-sm-9">@(Model.PhoneNumber ?? "—")</dd>
-
-    <dt class="col-sm-3">Address</dt>
-    <dd class="col-sm-9">@(Model.Address ?? "—")</dd>
-</dl>
-
-<h4 class="mt-4 mb-3">Linked Contracts</h4>
-
-@if (!Model.Contracts.Any())
-{
-    <p class="text-muted">No contracts linked to this client yet.</p>
+/* Hero */
+.cd-hero       { background:#1b263b; padding:1.75rem 2rem; display:flex; align-items:center; gap:1.1rem; }
+.cd-avatar     {
+    width:52px; height:52px; border-radius:50%;
+    background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.2);
+    color:#fff; display:inline-flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:.92rem; font-weight:var(--fw-bold);
+    text-transform:uppercase; flex-shrink:0;
 }
-else
-{
-    <div class="row g-3 mb-3">
-        @foreach (var contract in Model.Contracts.OrderByDescending(c => c.StartDate))
+.cd-hero-name   { font-size:1.15rem; font-weight:var(--fw-bold); color:#fff; margin:0 0 .2rem; letter-spacing:-.015em; }
+.cd-hero-region { font-family:var(--font-mono); font-size:.72rem; color:rgba(255,255,255,.48); margin:0; }
+
+/* Field grid */
+.cd-body  { padding:1.5rem 2rem; }
+.cd-grid  { display:grid; grid-template-columns:1fr 1fr; gap:0 1.5rem; }
+.cd-field { padding:.82rem 0; border-bottom:1px solid var(--color-border); }
+.cd-field.no-border { border-bottom:none; }
+.cd-field.span2     { grid-column:1/-1; }
+.cd-label { font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi); letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); margin-bottom:.28rem; }
+.cd-value      { font-size:.9rem; font-weight:var(--fw-medium); color:var(--color-text); }
+.cd-value.mono { font-family:var(--font-mono); font-size:.82rem; font-weight:400; }
+
+/* Footer */
+.cd-footer { padding:1.1rem 2rem; border-top:1px solid var(--color-border); background:#f4f6fb; display:flex; gap:.5rem; }
+
+/* Buttons */
+.btn-p {
+    padding:.42rem 1rem; background-color:#1b263b; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-p:hover { background-color:#263f5a; color:#fff; }
+
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+
+/* Contracts section */
+.cd-contracts { margin-top:1.5rem; max-width:680px; }
+.cd-sec-hd    { font-size:.78rem; font-weight:var(--fw-semi); font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.08em; color:var(--color-muted); margin-bottom:.7rem; }
+.cd-ct-grid   { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:.7rem; }
+.cd-ct-card   {
+    border:1px solid var(--color-border); border-radius:var(--r-md);
+    background:#fff; padding:1rem 1.1rem; display:flex; flex-direction:column; gap:.45rem;
+}
+.cd-ct-name   { font-size:.9rem; font-weight:var(--fw-semi); color:var(--color-text); margin:0; }
+.cd-ct-meta   { display:flex; gap:.5rem; flex-wrap:wrap; }
+.cd-ct-badge  {
+    padding:.1rem .5rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.63rem; font-weight:var(--fw-semi);
+    background:#e9ecef; color:#495057; white-space:nowrap;
+}
+.cd-ct-badge.active  { background:#1282a2; color:#fff; }
+.cd-ct-badge.expired { background:#b00020; color:#fff; }
+.cd-ct-badge.onhold  { background:#e08c00; color:#fff; }
+.cd-ct-dates  { font-family:var(--font-mono); font-size:.7rem; color:var(--color-muted); }
+.cd-ct-acts   { display:flex; gap:.4rem; margin-top:.15rem; }
+.cd-ct-act    {
+    padding:.14rem .52rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.62rem; font-weight:var(--fw-semi);
+    letter-spacing:.05em; text-transform:uppercase; text-decoration:none;
+    background:#e9ecef; color:#495057; transition:background-color .15s, color .15s;
+    white-space:nowrap;
+}
+.cd-ct-act:hover     { background:#1b263b; color:#fff; }
+.cd-ct-act-dl:hover  { background:#415a77; color:#fff; }
+.cd-empty-ct { font-size:.85rem; color:var(--color-muted); font-style:italic; padding:.5rem 0; }
+</style>
+}
+
+@{
+    Func<string, string> Ini = n => {
+        if (string.IsNullOrWhiteSpace(n)) return "?";
+        var p = n.Trim().Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+        return p.Length >= 2 ? $"{p[0][0]}{p[^1][0]}" : n.Substring(0, Math.Min(2, n.Length));
+    };
+    Func<string, string> SC = s => s switch {
+        "Active"  => "active",  "Expired" => "expired",
+        "On Hold" => "onhold",  _ => ""
+    };
+}
+
+<a asp-action="Index" class="cd-back">&#8592; Back to Clients</a>
+
+<div class="cd-card">
+    <div class="cd-hero">
+        <div class="cd-avatar">@Ini(Model.Name)</div>
+        <div>
+            <p class="cd-hero-name">@Model.Name</p>
+            <p class="cd-hero-region">@Model.Region</p>
+        </div>
+    </div>
+
+    <div class="cd-body">
+        <div class="cd-grid">
+            <div class="cd-field">
+                <div class="cd-label">Email</div>
+                <div class="cd-value">@Model.Email</div>
+            </div>
+            <div class="cd-field">
+                <div class="cd-label">Phone</div>
+                <div class="cd-value mono">@(Model.PhoneNumber ?? "—")</div>
+            </div>
+            <div class="cd-field no-border span2">
+                <div class="cd-label">Address</div>
+                <div class="cd-value">@(Model.Address ?? "—")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cd-footer">
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
         {
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title mb-3">
-                            <i class="bi bi-file-earmark-text me-2 text-accent" aria-hidden="true"></i>@contract.Name
-                        </h5>
-                        <p class="mb-1"><strong>Contract ID:</strong> #@contract.Id</p>
-                        <p class="mb-1"><strong>Status:</strong> @contract.Status</p>
-                        <p class="mb-3">
-                            <strong>Dates:</strong> @contract.StartDate.ToString("dd MMM yyyy") - @contract.EndDate.ToString("dd MMM yyyy")
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a asp-controller="Contracts" asp-action="Details" asp-route-id="@contract.Id" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-eye me-1" aria-hidden="true"></i>Open
-                            </a>
-                            @if (!string.IsNullOrEmpty(contract.StoredFileName))
-                            {
-                                <a asp-controller="Contracts" asp-action="Download" asp-route-id="@contract.Id" class="btn btn-sm btn-outline-secondary">
-                                    <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>Download PDF
-                                </a>
-                            }
-                        </div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-p">Edit Client</a>
+        }
+        <a asp-action="Index" class="btn-n">Back to List</a>
+    </div>
+</div>
+
+<div class="cd-contracts">
+    <p class="cd-sec-hd">Linked Contracts (@Model.Contracts.Count())</p>
+    @if (!Model.Contracts.Any())
+    {
+        <p class="cd-empty-ct">No contracts linked to this client yet.</p>
+    }
+    else
+    {
+        <div class="cd-ct-grid">
+            @foreach (var contract in Model.Contracts.OrderByDescending(c => c.StartDate))
+            {
+                <div class="cd-ct-card">
+                    <p class="cd-ct-name">@contract.Name</p>
+                    <div class="cd-ct-meta">
+                        <span class="cd-ct-badge @SC(contract.Status.ToString())">@contract.Status</span>
+                        <span class="cd-ct-badge">#@contract.Id</span>
+                    </div>
+                    <span class="cd-ct-dates">
+                        @contract.StartDate.ToString("dd MMM yyyy") – @contract.EndDate.ToString("dd MMM yyyy")
+                    </span>
+                    <div class="cd-ct-acts">
+                        <a asp-controller="Contracts" asp-action="Details" asp-route-id="@contract.Id" class="cd-ct-act">Open</a>
+                        @if (!string.IsNullOrEmpty(contract.StoredFileName))
+                        {
+                            <a asp-controller="Contracts" asp-action="Download" asp-route-id="@contract.Id" class="cd-ct-act cd-ct-act-dl">PDF</a>
+                        }
                     </div>
                 </div>
-            </div>
-        }
-    </div>
-}
-
-@if (User.IsInRole("Admin") || User.IsInRole("Manager"))
-{
-    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
-        <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit
-    </a>
-}
-<a asp-action="Index" class="btn btn-secondary ms-2">
-    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to List
-</a>
+            }
+        </div>
+    }
+</div>

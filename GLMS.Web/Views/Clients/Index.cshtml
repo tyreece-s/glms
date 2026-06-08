@@ -3,67 +3,184 @@
 @{
     ViewData["Title"] = "Clients";
     var contractCounts = ViewBag.ContractCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var total    = Model.Count;
+    var byRegion = Model.GroupBy(c => c.Region).OrderByDescending(g => g.Count()).Take(4).ToDictionary(g => g.Key, g => g.Count());
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Clients</h2>
+@section Styles {
+<style>
+/* 1. Header */
+.cl-hd        { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; }
+.cl-hd-left   { display:flex; align-items:center; gap:.7rem; }
+.cl-hd-title  { font-size:1.45rem; font-weight:var(--fw-bold); letter-spacing:-.02em; margin:0; }
+.cl-hd-count  {
+    padding:.18rem .6rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.68rem; font-weight:var(--fw-bold); letter-spacing:.04em;
+}
+.cl-hd-new {
+    padding:.32rem .85rem; background:#1b263b; color:#fff;
+    border-radius:var(--r-pill); font-family:var(--font-mono);
+    font-size:.66rem; font-weight:var(--fw-semi); letter-spacing:.06em;
+    text-transform:uppercase; text-decoration:none;
+    transition:background-color .15s;
+}
+.cl-hd-new:hover { background:#415a77; color:#fff; }
+
+/* 2. Region stat row */
+.cl-stats { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:1.25rem; }
+.cl-stat  {
+    display:inline-flex; align-items:center; gap:.32rem;
+    padding:.2rem .62rem; background:#fff; border:1px solid var(--color-border);
+    border-radius:var(--r-pill); font-size:.72rem; font-weight:var(--fw-medium);
+    color:var(--color-muted); white-space:nowrap;
+}
+.cl-stat-dot  { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.cl-stat strong { color:var(--color-text); font-weight:var(--fw-semi); }
+
+/* 3. Card */
+.cl-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; }
+
+/* 4. Table */
+.cl-tbl { width:100%; border-collapse:collapse; margin:0; }
+.cl-tbl thead th {
+    background:#1b263b; color:#fff; font-family:var(--font-mono);
+    font-size:.65rem; font-weight:var(--fw-semi); text-transform:uppercase;
+    letter-spacing:.1em; padding:.82rem 1rem; border:none; white-space:nowrap;
+}
+.cl-tbl tbody tr            { border-bottom:1px solid var(--color-border); }
+.cl-tbl tbody tr:last-child { border-bottom:none; }
+.cl-tbl tbody tr:hover      { background:#e8ecf4; }
+.cl-tbl tbody td            { padding:.76rem 1rem; vertical-align:middle; font-size:.875rem; color:var(--color-text); border:none; }
+
+/* 5. Name cell */
+.cl-name-cell { display:flex; align-items:center; gap:.6rem; }
+.cl-avatar    {
+    width:30px; height:30px; border-radius:50%;
+    background:#415a77; color:#fff;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:.58rem; font-weight:var(--fw-bold);
+    text-transform:uppercase; flex-shrink:0;
+}
+.cl-mono { font-family:var(--font-mono); font-size:.78rem; color:var(--color-muted); }
+
+/* 6. Contract count chip */
+.cl-ct-chip {
+    display:inline-flex; align-items:center;
+    padding:.14rem .52rem; border-radius:var(--r-pill);
+    background:#e9ecef; color:#495057;
+    font-family:var(--font-mono); font-size:.66rem; font-weight:var(--fw-semi);
+}
+
+/* 7. Action pills */
+.cl-acts { display:flex; gap:.3rem; }
+.cl-act  {
+    padding:.16rem .58rem; border-radius:var(--r-pill);
+    font-family:var(--font-mono); font-size:.63rem;
+    font-weight:var(--fw-semi); letter-spacing:.06em; text-transform:uppercase;
+    text-decoration:none; white-space:nowrap;
+    background-color:#e9ecef; color:#495057;
+    transition:background-color .15s, color .15s;
+}
+.cl-act-view:hover { background-color:#166534; color:#fff; }
+.cl-act-edit:hover { background-color:#92400e; color:#fff; }
+.cl-act-del:hover  { background-color:#b00020; color:#fff; }
+
+/* 8. Empty state */
+.cl-empty       { padding:3.5rem 2rem; text-align:center; }
+.cl-empty-title { font-size:.95rem; font-weight:var(--fw-semi); color:var(--color-text); margin:0 0 .25rem; }
+.cl-empty-sub   { font-size:.82rem; color:var(--color-muted); margin:0; }
+</style>
+}
+
+@{
+    Func<string, string> Ini = n => {
+        if (string.IsNullOrWhiteSpace(n)) return "?";
+        var p = n.Trim().Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+        return p.Length >= 2 ? $"{p[0][0]}{p[^1][0]}" : n.Substring(0, Math.Min(2, n.Length));
+    };
+    var regionPalette = new[] { "#1282a2", "#415a77", "#778da9", "#0d1b2a", "#6c757d" };
+}
+
+<div class="cl-hd">
+    <div class="cl-hd-left">
+        <h1 class="cl-hd-title">Clients</h1>
+        <span class="cl-hd-count">@total</span>
+    </div>
     @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
     {
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Client
-        </a>
+        <a asp-action="Create" class="cl-hd-new">+ New Client</a>
     }
 </div>
 
-@if (!Model.Any())
+@if (Model.Any() && byRegion.Any())
 {
-    <p class="text-muted">No clients yet. Add one to get started.</p>
+    <div class="cl-stats">
+        @{ int pi = 0; }
+        @foreach (var kv in byRegion)
+        {
+            var dot = regionPalette[pi % regionPalette.Length];
+            pi++;
+            <span class="cl-stat">
+                <span class="cl-stat-dot" style="background:@dot"></span>
+                @kv.Key <strong>@kv.Value</strong>
+            </span>
+        }
+    </div>
 }
-else
-{
-    <table class="table table-bordered table-hover">
-        <thead class="table-dark">
-            <tr>
-                <th><i class="bi bi-building me-1" aria-hidden="true"></i>Name</th>
-                <th><i class="bi bi-globe me-1" aria-hidden="true"></i>Region</th>
-                <th><i class="bi bi-telephone me-1" aria-hidden="true"></i>Phone</th>
-                <th><i class="bi bi-envelope me-1" aria-hidden="true"></i>Email</th>
-                <th><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Contracts</th>
-                <th><i class="bi bi-sliders me-1" aria-hidden="true"></i>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var client in Model)
-            {
+
+<div class="cl-card">
+    @if (!Model.Any())
+    {
+        <div class="cl-empty">
+            <p class="cl-empty-title">No clients found</p>
+            <p class="cl-empty-sub">Add a client to get started.</p>
+        </div>
+    }
+    else
+    {
+        <table class="cl-tbl">
+            <thead>
                 <tr>
-                    <td>@client.Name</td>
-                    <td>@client.Region</td>
-                    <td>@client.PhoneNumber</td>
-                    <td>@client.Email</td>
-                    <td>
-                        <span class="badge text-bg-light border">
-                            @(contractCounts.TryGetValue(client.Id, out var count) ? count : 0)
-                        </span>
-                    </td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@client.Id" class="btn btn-sm btn-outline-primary"
-                           title="Details" aria-label="View client details">
-                            <i class="bi bi-eye" aria-hidden="true"></i>
-                        </a>
-                        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
-                        {
-                            <a asp-action="Edit" asp-route-id="@client.Id" class="btn btn-sm btn-outline-secondary"
-                               title="Edit" aria-label="Edit client">
-                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                            </a>
-                            <a asp-action="Delete" asp-route-id="@client.Id" class="btn btn-sm btn-outline-danger"
-                               title="Delete" aria-label="Delete client">
-                                <i class="bi bi-trash3" aria-hidden="true"></i>
-                            </a>
-                        }
-                    </td>
+                    <th>Name</th>
+                    <th>Region</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Contracts</th>
+                    <th>Actions</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-}
+            </thead>
+            <tbody>
+                @foreach (var client in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="cl-name-cell">
+                                <span class="cl-avatar">@Ini(client.Name)</span>
+                                <span>@client.Name</span>
+                            </div>
+                        </td>
+                        <td><span class="cl-mono">@client.Region</span></td>
+                        <td>@client.Email</td>
+                        <td>@(client.PhoneNumber ?? "—")</td>
+                        <td>
+                            <span class="cl-ct-chip">
+                                @(contractCounts.TryGetValue(client.Id, out var cnt) ? cnt : 0)
+                            </span>
+                        </td>
+                        <td>
+                            <div class="cl-acts">
+                                <a asp-action="Details" asp-route-id="@client.Id" class="cl-act cl-act-view" aria-label="View">View</a>
+                                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                                {
+                                    <a asp-action="Edit"   asp-route-id="@client.Id" class="cl-act cl-act-edit" aria-label="Edit">Edit</a>
+                                    <a asp-action="Delete" asp-route-id="@client.Id" class="cl-act cl-act-del"  aria-label="Delete">Delete</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

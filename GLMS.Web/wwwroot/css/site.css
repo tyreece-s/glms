@@ -328,6 +328,10 @@ a:hover {
   color: var(--bright-snow);
   background: #c0392b;
   border-color: #c0392b;
+  padding-top: .2rem;
+  padding-bottom: .2rem;
+  font-size: .83rem;
+  line-height: 1.6;
 }
 
 .btn-nav-logout:hover,

@@ -1,31 +1,98 @@
-﻿@model GLMS.Web.Models.Client
+@model GLMS.Web.Models.Client
 
 @{
     ViewData["Title"] = "Delete Client";
 }
 
-<h2>Delete Client</h2>
-<hr />
+@section Styles {
+<style>
+/* Clients — Delete */
+.cdel-back { display:inline-block; font-size:.8rem; color:var(--color-muted); text-decoration:none; margin-bottom:1.2rem; transition:color .15s; }
+.cdel-back:hover { color:#1b263b; }
+
+.cdel-card { border:1px solid var(--color-border); border-radius:var(--r-md); background:#fff; overflow:hidden; max-width:500px; }
+
+.cdel-top  { padding:1.5rem 1.75rem 1.25rem; border-bottom:1px solid var(--color-border); display:flex; align-items:flex-start; gap:1rem; }
+.cdel-mark {
+    width:38px; height:38px; flex-shrink:0; border-radius:var(--r-sm);
+    background:rgba(176,0,32,.09);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:1.1rem; font-weight:var(--fw-bold); color:#b00020;
+}
+.cdel-title { font-size:1.05rem; font-weight:var(--fw-bold); color:var(--color-text); margin:0 0 .2rem; letter-spacing:-.015em; }
+.cdel-sub   { font-size:.82rem; color:var(--color-muted); margin:0; }
+
+.cdel-warning {
+    margin:1.25rem 1.75rem 0; padding:.7rem .9rem;
+    background:rgba(176,0,32,.05); border-left:2px solid #b00020;
+    border-radius:0 var(--r-sm) var(--r-sm) 0;
+    font-size:.82rem; color:#b00020; line-height:1.55;
+}
+
+.cdel-summary { margin:1.25rem 1.75rem; border:1px solid var(--color-border); border-radius:var(--r-sm); overflow:hidden; }
+.cdel-row     { display:flex; align-items:center; justify-content:space-between; padding:.58rem .9rem; border-bottom:1px solid var(--color-border); font-size:.85rem; }
+.cdel-row:last-child      { border-bottom:none; }
+.cdel-row:nth-child(even) { background:#fafbfc; }
+.cdel-key      { font-family:var(--font-mono); font-size:.63rem; font-weight:var(--fw-semi); text-transform:uppercase; letter-spacing:.08em; color:var(--color-muted); }
+.cdel-val      { font-weight:var(--fw-medium); color:var(--color-text); }
+.cdel-val.mono { font-family:var(--font-mono); font-size:.8rem; font-weight:400; }
+
+.cdel-footer { padding:1.1rem 1.75rem; border-top:1px solid var(--color-border); display:flex; gap:.5rem; align-items:center; }
+
+.btn-d {
+    padding:.42rem 1rem; background-color:#b00020; color:#fff;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium);
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-d:hover { background-color:#d40025; color:#fff; }
+
+.btn-n {
+    padding:.42rem 1rem; background-color:#e9ecef; color:#495057;
+    border:none; border-radius:var(--r-sm); font-family:var(--font-sans);
+    font-size:.82rem; font-weight:var(--fw-medium); text-decoration:none;
+    cursor:pointer; display:inline-block; transition:background-color .15s;
+}
+.btn-n:hover { background-color:#b8c2cc; color:#495057; }
+</style>
+}
+
+<a asp-action="Index" class="cdel-back">&#8592; Back to Clients</a>
 
 <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-<div class="alert border border-danger-subtle bg-transparent text-danger">
-    Are you sure you want to delete this client?
+<div class="cdel-card">
+    <div class="cdel-top">
+        <div class="cdel-mark">!</div>
+        <div>
+            <p class="cdel-title">Delete Client</p>
+            <p class="cdel-sub">This action is permanent and cannot be undone.</p>
+        </div>
+    </div>
+
+    <div class="cdel-warning">
+        All data associated with this client will be permanently removed.
+    </div>
+
+    <div class="cdel-summary">
+        <div class="cdel-row">
+            <span class="cdel-key">Name</span>
+            <span class="cdel-val">@Model.Name</span>
+        </div>
+        <div class="cdel-row">
+            <span class="cdel-key">Region</span>
+            <span class="cdel-val mono">@Model.Region</span>
+        </div>
+        <div class="cdel-row">
+            <span class="cdel-key">Email</span>
+            <span class="cdel-val">@Model.Email</span>
+        </div>
+    </div>
+
+    <div class="cdel-footer">
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn-d">Yes, Delete Client</button>
+        </form>
+        <a asp-action="Index" class="btn-n">Cancel</a>
+    </div>
 </div>
-
-<dl class="row">
-    <dt class="col-sm-3">Name</dt>
-    <dd class="col-sm-9">@Model.Name</dd>
-
-    <dt class="col-sm-3">Region</dt>
-    <dd class="col-sm-9">@Model.Region</dd>
-</dl>
-
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-    <button type="submit" class="btn btn-danger">
-        <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Yes, Delete
-    </button>
-    <a asp-action="Index" class="btn btn-secondary ms-2">
-        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel
-    </a>
-</form>
